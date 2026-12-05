@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dagmar Ševčíková – virtuální galerie</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d9d9d9; font-family: 'Jost', system-ui, sans-serif; color: #1a1a1a; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas#c.drag { cursor: grabbing; }
+  canvas#c.point { cursor: pointer; }
+  .bar { position: fixed; left: 0; right: 0; top: 0; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
+  .title { background: rgba(255,255,255,.86); backdrop-filter: blur(6px); padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.3; max-width: 70%; }
+  .title b { font-weight: 500; }
+  .title span { display: block; font-size: 12px; color: #555; }
+  button { font: inherit; color: inherit; }
+  .btn { pointer-events: auto; border: 0; background: rgba(20,20,20,.78); color: #fff; width: 44px; height: 44px; border-radius: 10px; font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+  .btn:active { background: #000; }
+  .tour { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; }
+  .tour .count { background: rgba(255,255,255,.86); padding: 0 12px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 13px; min-width: 52px; }
+  #card { position: fixed; left: 14px; top: calc(76px + env(safe-area-inset-top, 0px)); width: min(320px, calc(100% - 28px)); box-sizing: border-box; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-radius: 12px; padding: 14px 44px 14px 16px; box-shadow: 0 8px 30px rgba(0,0,0,.18); display: none; }
+  #card h2 { margin: 0 0 2px; font-size: 18px; font-weight: 500; }
+  #card .dim { font-size: 14px; color: #444; margin-bottom: 8px; }
+  #card p { margin: 0; font-size: 13px; line-height: 1.45; color: #555; }
+  #card .x { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border: 0; background: transparent; font-size: 20px; cursor: pointer; color: #333; }
+  #joy { position: fixed; right: 16px; bottom: 76px; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); touch-action: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: #17a2a2; box-shadow: 0 3px 10px rgba(0,0,0,.25); pointer-events: none; }
+  #hint { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); background: rgba(20,20,20,.78); color: #fff; font-size: 13px; padding: 8px 14px; border-radius: 20px; text-align: center; max-width: calc(100% - 160px); transition: opacity .6s; pointer-events: none; }
+  #err { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; font-size: 16px; background: #eee; }
+  #card .sold { display: none; margin: 0 0 8px; color: #9b1c1c; font-weight: 500; letter-spacing: .12em; font-size: 13px; }
+  #flags { display: flex; gap: 8px; margin: 2px 0 10px; }
+  #flags button { width: 44px; height: 32px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; overflow: hidden; opacity: .55; }
+  #flags button.on { border-color: #17a2a2; opacity: 1; }
+  #flags svg { width: 100%; height: 100%; display: block; }
+  #card audio { width: 100%; margin-top: 10px; height: 36px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="bar">
+  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 5 obrazů</span></div>
+  <button class="btn" id="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
+</div>
+
+<div id="card">
+  <button class="x" id="cardx" aria-label="Zavřít">×</button>
+  <h2 id="ct"></h2>
+  <div class="dim" id="cd"></div>
+  <div class="sold" id="csold">PRODÁNO</div>
+  <div id="flags"><button data-l="cz" aria-label="Česky"><svg viewBox="0 0 30 20"><rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#d7141a"/><path d="M0 0L15 10 0 20z" fill="#11457e"/></svg></button><button data-l="en" aria-label="English"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.5"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.5"/></svg></button><button data-l="es" aria-label="Español"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/></svg></button><button data-l="ar" aria-label="العربية"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#1b6b3a"/><text x="15" y="15.5" font-size="14" text-anchor="middle" fill="#fff">ع</text></svg></button></div>
+  <p id="cp"></p>
+  <audio id="au" controls preload="none"></audio>
+</div>
+
+<div id="hint">Táhni prstem = rozhlížení · klepni na podlahu = chůze · klepni na obraz = detail</div>
+
+<div id="joy" aria-label="Chůze"><div id="knob"></div></div>
+
+<div class="tour">
+  <button class="btn" id="prev" aria-label="Předchozí obraz">⏮</button>
+  <button class="btn" id="play" aria-label="Spustit prohlídku">▶</button>
+  <div class="count" id="count">–</div>
+  <button class="btn" id="next" aria-label="Další obraz">⏭</button>
+</div>
+
+<div id="err">Tento prohlížeč neumí zobrazit 3D galerii.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------
+     SEZNAM OBRAZŮ – jediné místo, které se při přidání obrazu upravuje.
+     wall: S, E, N0 (přízemí pod galerií), N1, W1, E1 (horní patro)
+     at: poloha na stěně v metrech, w/h: rozměr obrazu v cm
+     ------------------------------------------------------------------ */
+  /* room = číslo sálu podle půdorysu (1–5), wall = N / S / E / W (světová strana stěny v sále), at = posun od středu stěny v metrech.
+     Údaje: id = číslo obrazu na webu, s = věta ve 4 jazycích, audio = soubor s příběhem */
+  var PAINTINGS = [
+    { id: 10412, title: 'Otevřená dlaň', w: 100, h: 100, room: 1, wall: 'E', at: 0.0, sold: true, img: 'obrazy/otevrena-dlan.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 3, wall: 'W', at: 0.0, sold: false, img: 'obrazy/liberte.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10408, title: 'Momentum', w: 160, h: 100, room: 3, wall: 'E', at: 0.0, sold: false, img: 'obrazy/momentum.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10403, title: 'Úsvit', w: 110, h: 110, room: 3, wall: 'N', at: 0.0, sold: false, img: 'obrazy/usvit.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10402, title: 'Radost', w: 110, h: 110, room: 5, wall: 'E', at: 0.0, sold: false, img: 'obrazy/radost.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } }
+  ];
+
+  var D = 11, H = 3.0, DOOR = 2.5, DOORH = 2.4, FH = 0, EYE = 1.6, ART_Y = 1.45, M = 0.45;
+  /* PŮDORYS – mřížka: sloupce (západ → východ) 11 | 11 | 8 | 11 | 11 m, řady (sever → jih) 3 × 11 m.
+     Sál = rozsah buněk mřížky (c0–c1 sloupce, r0–r1 řady). Hlavní sály 1–3 jsou široké 8 m, ostatní 11 m, sály 8 a 9 mají 22 × 11 m.
+     Nový sál = nový řádek (a případně průchod v seznamu PASS); smaž „hidden: true“ u připravených sálů. */
+  var XE = [-26, -15, -4, 4, 15, 26], ZE = [-16.5, -5.5, 5.5, 16.5];
+  var ROOMS_ALL = [
+    { n: 1, c0: 2, c1: 2, r0: 2, r1: 2 }, { n: 2, c0: 2, c1: 2, r0: 1, r1: 1 }, { n: 3, c0: 2, c1: 2, r0: 0, r1: 0 },
+    { n: 4, c0: 1, c1: 1, r0: 1, r1: 1, side: true }, { n: 5, c0: 3, c1: 3, r0: 1, r1: 1, side: true },
+    { n: 6, c0: 0, c1: 0, r0: 1, r1: 1, side: true }, { n: 7, c0: 4, c1: 4, r0: 1, r1: 1, side: true },
+    { n: 8, c0: 0, c1: 1, r0: 0, r1: 0, side: true }, { n: 9, c0: 0, c1: 1, r0: 2, r1: 2, side: true }
+  ];
+  ROOMS_ALL.forEach(function (r) {
+    r.x = XE[r.c0]; r.w = XE[r.c1 + 1] - XE[r.c0]; r.z = ZE[r.r0]; r.d = ZE[r.r1 + 1] - ZE[r.r0];
+    r.cx = r.x + r.w / 2; r.cz = r.z + r.d / 2;
+  });
+  var ROOMS = ROOMS_ALL.filter(function (r) { return !r.hidden; });
+  /* PRŮCHODY (vždy 250 cm): ax = osa stěny, k = poloha stěny, c = střed průchodu podél stěny (v sále 2 u kraje), glass = skleněná stěna */
+  var PASS_ALL = [
+    { a: 1, b: 2, ax: 'z', k: 5.5, c: 0, glass: true }, { a: 2, b: 3, ax: 'z', k: -5.5, c: 0, glass: true },
+    { a: 2, b: 4, ax: 'x', k: -4, c: 4.05 }, { a: 2, b: 5, ax: 'x', k: 4, c: -4.05 },
+    { a: 4, b: 6, ax: 'x', k: -15, c: 4.05 }, { a: 5, b: 7, ax: 'x', k: 15, c: -4.05 },
+    { a: 6, b: 8, ax: 'z', k: -5.5, c: -16.45 }, { a: 6, b: 9, ax: 'z', k: 5.5, c: -16.45 }
+  ];
+  function roomByN(n) { for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].n === n) return ROOMS[i]; return null; }
+  var PASS = PASS_ALL.filter(function (p) { return roomByN(p.a) && roomByN(p.b); });
+  PASS.forEach(function (p) { p.x = p.ax === 'z' ? p.c : p.k; p.z = p.ax === 'z' ? p.k : p.c; });
+  function cellRoom(c, r) {
+    for (var i = 0; i < ROOMS.length; i++) if (c >= ROOMS[i].c0 && c <= ROOMS[i].c1 && r >= ROOMS[i].r0 && r <= ROOMS[i].r1) return ROOMS[i];
+    return null;
+  }
+  function roomAtPoint(x, z) {
+    for (var i = 0; i < ROOMS.length; i++) if (x > ROOMS[i].x && x < ROOMS[i].x + ROOMS[i].w && z > ROOMS[i].z && z < ROOMS[i].z + ROOMS[i].d) return ROOMS[i];
+    return null;
+  }
+
+  if (!window.THREE) { document.getElementById('err').style.display = 'grid'; return; }
+  var canvas = document.getElementById('c');
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  } catch (e) { document.getElementById('err').style.display = 'grid'; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe8e8e6);
+  var camera = new THREE.PerspectiveCamera(68, 1, 0.05, 500);
+  camera.rotation.order = 'YXZ';
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xf0f0ee, 1.05));
+  var sun = new THREE.DirectionalLight(0xfff4e0, 0.3);
+  sun.position.set(5, 12, 7);
+  scene.add(sun);
+
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function tex(cv, rx, ry) {
+    var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+    if (rx) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    return t;
+  }
+
+  /* ---------- materiály: mramor, dřevo, mosaz, sklo ---------- */
+  function marbleCanvas() {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 1024;
+    var g = cv.getContext('2d'), r = rng(7), i;
+    g.fillStyle = '#e9e6e0'; g.fillRect(0, 0, 1024, 1024);
+    for (i = 0; i < 26; i++) {
+      g.strokeStyle = 'rgba(120,118,112,' + (0.05 + r() * 0.16) + ')'; g.lineWidth = 0.6 + r() * 3.5;
+      var x = r() * 1024, y = r() * 1024;
+      g.beginPath(); g.moveTo(x, y);
+      g.bezierCurveTo(x + (r() - .5) * 500, y + (r() - .5) * 500, x + (r() - .5) * 700, y + (r() - .5) * 700, x + (r() - .5) * 1000, y + (r() - .5) * 1000);
+      g.stroke();
+    }
+    for (i = 0; i < 5; i++) {
+      g.strokeStyle = 'rgba(184,146,74,' + (0.18 + r() * 0.2) + ')'; g.lineWidth = 0.8 + r() * 1.4;
+      var a = r() * 1024, b = r() * 1024;
+      g.beginPath(); g.moveTo(a, b);
+      g.bezierCurveTo(a + (r() - .5) * 600, b + (r() - .5) * 600, a + (r() - .5) * 600, b + (r() - .5) * 600, a + (r() - .5) * 900, b + (r() - .5) * 900);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(90,88,84,.35)'; g.lineWidth = 2;
+    [0, 512].forEach(function (v) {
+      g.beginPath(); g.moveTo(v + 1, 0); g.lineTo(v + 1, 1024); g.stroke();
+      g.beginPath(); g.moveTo(0, v + 1); g.lineTo(1024, v + 1); g.stroke();
+    });
+    return cv;
+  }
+  function woodCanvas() {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 512;
+    var g = cv.getContext('2d'), r = rng(21), i, j;
+    for (i = 0; i < 8; i++) {
+      var base = 46 + Math.floor(r() * 16);
+      g.fillStyle = 'rgb(' + (base + 22) + ',' + (base + 4) + ',' + (base - 12) + ')';
+      g.fillRect(0, i * 64, 512, 64);
+      for (j = 0; j < 14; j++) {
+        g.strokeStyle = 'rgba(20,12,6,' + (0.06 + r() * 0.12) + ')'; g.lineWidth = 1;
+        var y = i * 64 + r() * 64; g.beginPath(); g.moveTo(0, y); g.lineTo(512, y + (r() - .5) * 6); g.stroke();
+      }
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, i * 64, 512, 1.5);
+      g.fillRect(Math.floor(r() * 512), i * 64, 1.5, 64);
+    }
+    return cv;
+  }
+  function skyCanvas() {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 1024;
+    var g = cv.getContext('2d'), r = rng(3), i, k;
+    var gr = g.createLinearGradient(0, 0, 1024, 1024);
+    gr.addColorStop(0, '#6fa8dc'); gr.addColorStop(1, '#bcd9f0');
+    g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024);
+    for (i = 0; i < 16; i++) {
+      var cx = r() * 1024, cy = r() * 1024, s = 60 + r() * 120;
+      for (k = 0; k < 9; k++) {
+        var px = cx + (r() - .5) * s * 2.6, py = cy + (r() - .5) * s * 0.9, rad = s * (0.4 + r() * 0.6);
+        var rg = g.createRadialGradient(px, py, 0, px, py, rad);
+        rg.addColorStop(0, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = rg; g.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+      }
+    }
+    return cv;
+  }
+
+  var wallMat = new THREE.MeshLambertMaterial({ color: 0xf7f6f3 });
+  var black = new THREE.MeshLambertMaterial({ color: 0x0c0d10 });
+  var brass = new THREE.MeshBasicMaterial({ color: 0xb8924a });
+  /* litý beton: měkké skvrny a jemné částice */
+  function concreteTex() {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 512;
+    var g = cv.getContext('2d'), r = rng(21), i, x, y, s, gr, v;
+    g.fillStyle = '#828383'; g.fillRect(0, 0, 512, 512);
+    for (i = 0; i < 260; i++) {
+      x = r() * 512; y = r() * 512; s = 40 + r() * 140; v = r() < 0.5 ? 255 : 0;
+      gr = g.createRadialGradient(x, y, 0, x, y, s);
+      gr.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',' + (0.01 + r() * 0.015) + ')');
+      gr.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
+      g.fillStyle = gr; g.fillRect(x - s, y - s, s * 2, s * 2);
+    }
+    for (i = 0; i < 2600; i++) {
+      v = r() < 0.5 ? 255 : 40; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.02)';
+      g.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2);
+    }
+    return tex(cv, 8 / 5, 8 / 5);
+  }
+  /* měkký stín u paty stěny */
+  function aoStrip(x, z, w, d, dir) {
+    var cv = document.createElement('canvas'); cv.width = 4; cv.height = 64;
+    var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0, dir > 0 ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0)');
+    gr.addColorStop(1, dir > 0 ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.32)');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.004, z); scene.add(m);
+  }
+  var ptex = null;
+  function patchTexture() {
+    if (ptex) return ptex;
+    var cv = document.createElement('canvas'); cv.width = cv.height = 512;
+    var g = cv.getContext('2d');
+    try { g.filter = 'blur(10px)'; } catch (e) {}
+    g.fillStyle = 'rgba(255,255,255,0.62)'; g.fillRect(40, 40, 432, 432);
+    try { g.filter = 'blur(5px)'; } catch (e) {}
+    g.fillStyle = 'rgba(70,70,70,0.30)';
+    g.fillRect(40, 40, 432, 22); g.fillRect(40, 450, 432, 22); g.fillRect(40, 40, 22, 432); g.fillRect(450, 40, 22, 432);
+    g.fillRect(246, 40, 20, 432); g.fillRect(40, 246, 432, 20);
+    ptex = new THREE.CanvasTexture(cv); return ptex;
+  }
+  var skytex = null;
+  function skyTexture() {
+    if (skytex) return skytex;
+    var cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+    var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512), r = rng(5), i, x, y, s, rg;
+    gr.addColorStop(0, '#2f6db5'); gr.addColorStop(1, '#a3cdf2');
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    for (i = 0; i < 16; i++) {
+      x = r() * 512; y = 60 + r() * 360; s = 50 + r() * 90;
+      rg = g.createRadialGradient(x, y, 0, x, y, s);
+      rg.addColorStop(0, 'rgba(255,255,255,0.75)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(x - s, y - s, s * 2, s * 2);
+    }
+    g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1;
+    for (i = 0; i <= 512; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
+    skytex = new THREE.CanvasTexture(cv); skytex.encoding = THREE.sRGBEncoding; return skytex;
+  }
+  /* střešní okno jako světelná šachta: bílé stěny, modrá obloha, tenký tmavý rám, světelná skvrna na betonu */
+  function skyLight(x, z, pw, pd) {
+    var SH = 1.5, ox = 0.8, oz = 1.0, wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z - pd / 2 - 0.05, z - pd / 2, H, H + SH, wm, false);
+    box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z + pd / 2, z + pd / 2 + 0.05, H, H + SH, wm, false);
+    box(x - pw / 2 - 0.05, x - pw / 2, z - pd / 2, z + pd / 2, H, H + SH, wm, false);
+    box(x + pw / 2, x + pw / 2 + 0.05, z - pd / 2, z + pd / 2, H, H + SH, wm, false);
+    var gl = new THREE.Mesh(new THREE.PlaneGeometry(pw, pd), new THREE.MeshBasicMaterial({ map: skyTexture() }));
+    gl.rotation.x = Math.PI / 2; gl.position.set(x, H + SH, z); scene.add(gl);
+    var t = 0.07, y1 = H + SH, y0 = y1 - 0.1;
+    box(x - pw / 2, x + pw / 2, z - pd / 2, z - pd / 2 + t, y0, y1, black, false);
+    box(x - pw / 2, x + pw / 2, z + pd / 2 - t, z + pd / 2, y0, y1, black, false);
+    box(x - pw / 2, x - pw / 2 + t, z - pd / 2, z + pd / 2, y0, y1, black, false);
+    box(x + pw / 2 - t, x + pw / 2, z - pd / 2, z + pd / 2, y0, y1, black, false);
+    box(x - t / 2, x + t / 2, z - pd / 2, z + pd / 2, y0, y1, black, false);
+    var pg = new THREE.PlaneGeometry(pw + 0.8, pd + 0.8), pa = pg.attributes.position, q;
+    for (q = 0; q < pa.count; q++) pa.setX(q, pa.getX(q) + pa.getY(q) * 0.45);
+    var pm = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: patchTexture(), transparent: true, depthWrite: false }));
+    pm.rotation.x = -Math.PI / 2; pm.position.set(x + ox, 0.006, z + oz); scene.add(pm);
+  }
+  var OBST = [];
+  var floors = [];
+  function box(x0, x1, z0, z1, y0, y1, mat, obst) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); scene.add(m);
+    if (obst) OBST.push({ x0: x0, x1: x1, z0: z0, z1: z1 });
+  }
+  var skyMat = new THREE.MeshBasicMaterial({ color: 0xe3f2ff });
+  var concrete = new THREE.MeshLambertMaterial({ color: 0xcdccc8 });
+  var seatMat = new THREE.MeshLambertMaterial({ color: 0x737172 });
+  function flat(x, z, w, d, op, y, col) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m);
+  }
+  /* velké střešní okno s černým rámem + světelná skvrna a stín rámu na podlaze */
+  function skylight(x, z, pw, pd) {
+    var t = 0.14, y0 = H - 0.14, ox = 1.7, oz = 1.2, s = 0.2;
+    var sk = new THREE.Mesh(new THREE.PlaneGeometry(pw, pd), skyMat);
+    sk.rotation.x = Math.PI / 2; sk.position.set(x, H - 0.01, z); scene.add(sk);
+    box(x - pw / 2, x + pw / 2, z - pd / 2, z - pd / 2 + t, y0, H, black, false);
+    box(x - pw / 2, x + pw / 2, z + pd / 2 - t, z + pd / 2, y0, H, black, false);
+    box(x - pw / 2, x - pw / 2 + t, z - pd / 2, z + pd / 2, y0, H, black, false);
+    box(x + pw / 2 - t, x + pw / 2, z - pd / 2, z + pd / 2, y0, H, black, false);
+    box(x - t / 2, x + t / 2, z - pd / 2, z + pd / 2, y0, H, black, false);
+    box(x - pw / 2, x + pw / 2, z - t / 2, z + t / 2, y0, H, black, false);
+    flat(x + ox, z + oz, pw, pd, 0.5, 0.006, 0xffffff);
+    flat(x + ox, z + oz - pd / 2 + s / 2, pw, s, 0.2, 0.009, 0x000000);
+    flat(x + ox, z + oz + pd / 2 - s / 2, pw, s, 0.2, 0.009, 0x000000);
+    flat(x + ox - pw / 2 + s / 2, z + oz, s, pd, 0.2, 0.009, 0x000000);
+    flat(x + ox + pw / 2 - s / 2, z + oz, s, pd, 0.2, 0.009, 0x000000);
+    flat(x + ox, z + oz, s, pd, 0.2, 0.009, 0x000000);
+    flat(x + ox, z + oz, pw, s, 0.2, 0.009, 0x000000);
+  }
+  /* lavice uprostřed sálu */
+  function bench(x, z) { box(x - 1.3, x + 1.3, z - 0.32, z + 0.32, 0, 0.44, seatMat, true); }
+  var floorMain = new THREE.MeshLambertMaterial({ map: concreteTex(), color: 0xffffff });
+  var floorSide = new THREE.MeshLambertMaterial({ map: floorMain.map, color: 0xe4e4e4 });
+  var seatBlack = new THREE.MeshLambertMaterial({ color: 0x0b0b0c });
+  var seatGrey = new THREE.MeshLambertMaterial({ color: 0x55575a });
+  var rugMat = new THREE.MeshLambertMaterial({ color: 0xdcdcda });
+  var silver = new THREE.MeshPhongMaterial({ color: 0xe3e7ea, emissive: 0x4a4f55, specular: 0xffffff, shininess: 100 });
+  var glassMat = new THREE.MeshBasicMaterial({ color: 0x2c3338, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+  var WALK = [];
+  function cyl(rt, rb, h, x, y, z, mat) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 20), mat); m.position.set(x, y, z); scene.add(m); return m;
+  }
+  /* nábytek (furn) se při chůzi obchází */
+  function furn(x0, x1, z0, z1, h, mat) { box(x0, x1, z0, z1, 0, h, mat, true); OBST[OBST.length - 1].furn = true; }
+  function pouf(x, z, mat) { cyl(0.34, 0.34, 0.4, x, 0.2, z, mat); OBST.push({ x0: x - 0.34, x1: x + 0.34, z0: z - 0.34, z1: z + 0.34, furn: true }); }
+  function benchX(x, z, len, mat) { furn(x - len / 2, x + len / 2, z - 0.3, z + 0.3, 0.44, mat); }
+  function benchZ(x, z, len, mat) { furn(x - 0.3, x + 0.3, z - len / 2, z + len / 2, 0.44, mat); }
+  /* kulatý koberec se sezením (sytá černá a sytá šedá) */
+  function rugSet(x, z, rad) {
+    var rug = new THREE.Mesh(new THREE.CircleGeometry(rad, 56), rugMat);
+    rug.rotation.x = -Math.PI / 2; rug.position.set(x, 0.008, z); scene.add(rug);
+    benchX(x, z + 0.9, 1.9, seatBlack); pouf(x - 0.7, z - 0.9, seatGrey); pouf(x + 0.3, z - 1.0, seatBlack); pouf(x + 1.2, z - 0.7, seatGrey);
+  }
+  function findPass(a, b, lo, hi) {
+    for (var i = 0; i < PASS.length; i++) {
+      var p = PASS[i];
+      if (((p.a === a && p.b === b) || (p.a === b && p.b === a)) && p.c > lo && p.c < hi) return p;
+    }
+    return null;
+  }
+  /* skleněný průchod z kouřového průhledného skla v tenkém černém rámu (jen mezi sály 1, 2, 3) */
+  function glassWall(zb, x0, x1, c) {
+    var segs = [[x0, c - DOOR / 2], [c + DOOR / 2, x1]], i, j, a, b, n, px, gp;
+    for (i = 0; i < 2; i++) {
+      a = segs[i][0]; b = segs[i][1]; n = Math.max(1, Math.round((b - a) / 1.4));
+      gp = new THREE.Mesh(new THREE.PlaneGeometry(b - a, H), glassMat); gp.position.set((a + b) / 2, H / 2, zb); scene.add(gp);
+      for (j = 0; j <= n; j++) { px = a + (b - a) * j / n; box(px - 0.03, px + 0.03, zb - 0.05, zb + 0.05, 0, H, black, false); }
+      box(a, b, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
+      box(a, b, zb - 0.05, zb + 0.05, 0, 0.05, black, false);
+      OBST.push({ x0: a, x1: b, z0: zb - 0.05, z1: zb + 0.05 });
+    }
+    var tp = new THREE.Mesh(new THREE.PlaneGeometry(DOOR, H - DOORH), glassMat); tp.position.set(c, (H + DOORH) / 2, zb); scene.add(tp);
+    box(c - DOOR / 2, c + DOOR / 2, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
+    WALK.push({ x0: c - DOOR / 2 + M, x1: c + DOOR / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
+  }
+  function sharedZ(zb, lo, hi, A, B) {
+    var p = findPass(A.n, B.n, lo, hi);
+    if (!p) { box(lo, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true); return; }
+    if (p.glass) { glassWall(zb, lo, hi, p.c); return; }
+    box(lo, p.c - DOOR / 2, zb - 0.1, zb + 0.1, 0, H, concrete, true);
+    box(p.c + DOOR / 2, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true);
+    box(p.c - DOOR / 2, p.c + DOOR / 2, zb - 0.1, zb + 0.1, DOORH, H, concrete, false);
+    WALK.push({ x0: p.c - DOOR / 2 + M, x1: p.c + DOOR / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
+  }
+  function sharedX(xb, lo, hi, A, B) {
+    var p = findPass(A.n, B.n, lo, hi);
+    if (!p) { box(xb - 0.1, xb + 0.1, lo, hi, 0, H, concrete, true); return; }
+    box(xb - 0.1, xb + 0.1, lo, p.c - DOOR / 2, 0, H, concrete, true);
+    box(xb - 0.1, xb + 0.1, p.c + DOOR / 2, hi, 0, H, concrete, true);
+    box(xb - 0.1, xb + 0.1, p.c - DOOR / 2, p.c + DOOR / 2, DOORH, H, concrete, false);
+    WALK.push({ x0: xb - M - 0.05, x1: xb + M + 0.05, z0: p.c - DOOR / 2 + M, z1: p.c + DOOR / 2 - M });
+  }
+  function extZ(zb, lo, hi, out) {
+    box(lo, hi, out < 0 ? zb - 0.2 : zb, out < 0 ? zb : zb + 0.2, 0, H, wallMat, true);
+    aoStrip((lo + hi) / 2, zb + (out < 0 ? 0.35 : -0.35), hi - lo, 0.7, out < 0 ? 1 : -1);
+  }
+  function extX(xb, lo, hi, out) { box(out < 0 ? xb - 0.2 : xb, out < 0 ? xb : xb + 0.2, lo, hi, 0, H, wallMat, true); }
+  ROOMS.forEach(function (r) {
+    var c, rr, k, nb;
+    var fl = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), r.side ? floorSide : floorMain);
+    fl.rotation.x = -Math.PI / 2; fl.position.set(r.cx, 0, r.cz); fl.userData.lv = 0; scene.add(fl); floors.push(fl);
+    WALK.push({ x0: r.x + M, x1: r.x + r.w - M, z0: r.z + M, z1: r.z + r.d - M });
+    for (c = r.c0; c <= r.c1; c++) for (rr = r.r0; rr <= r.r1; rr++) {
+      nb = cellRoom(c, rr - 1); if (nb !== r) { if (!nb) extZ(ZE[rr], XE[c], XE[c + 1], -1); else sharedZ(ZE[rr], XE[c], XE[c + 1], r, nb); }
+      nb = cellRoom(c, rr + 1); if (!nb) extZ(ZE[rr + 1], XE[c], XE[c + 1], 1);
+      nb = cellRoom(c - 1, rr); if (nb !== r) { if (!nb) extX(XE[c], ZE[rr], ZE[rr + 1], -1); else sharedX(XE[c], ZE[rr], ZE[rr + 1], r, nb); }
+      nb = cellRoom(c + 1, rr); if (!nb) extX(XE[c + 1], ZE[rr], ZE[rr + 1], 1);
+    }
+    /* strop se střešním oknem */
+    var csh = new THREE.Shape(), WPW = r.w > 15 ? 9 : r.w - 2.6, WPD = r.d - 2.6, hp = new THREE.Path();
+    csh.moveTo(-r.w / 2, -r.d / 2); csh.lineTo(r.w / 2, -r.d / 2); csh.lineTo(r.w / 2, r.d / 2); csh.lineTo(-r.w / 2, r.d / 2); csh.closePath();
+    hp.moveTo(-WPW / 2, -WPD / 2); hp.lineTo(-WPW / 2, WPD / 2); hp.lineTo(WPW / 2, WPD / 2); hp.lineTo(WPW / 2, -WPD / 2); hp.closePath();
+    csh.holes.push(hp);
+    var ce = new THREE.Mesh(new THREE.ShapeGeometry(csh), concrete);
+    ce.rotation.x = Math.PI / 2; ce.position.set(r.cx, H, r.cz); scene.add(ce);
+    skyLight(r.cx, r.cz, WPW, WPD);
+    /* sezení a koberce */
+    if (r.n === 1) benchZ(r.cx, r.cz, 2.6, seatBlack);
+    if (r.n === 3) benchZ(r.cx, r.cz, 2.6, seatGrey);
+    if (r.n === 4 || r.n === 5) rugSet(r.cx, r.cz, 2.1);
+    if (r.n === 8) {
+      rugSet(r.cx, r.cz, 2.8);
+      [-4.7, 4.7].forEach(function (dx) { furn(r.cx + dx - 0.75, r.cx + dx + 0.75, r.cz - 0.75, r.cz + 0.75, 2.0, black); });
+    }
+    if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
+    /* černé kolejnice s bodovkami */
+    [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z) {
+      box(r.x + 0.5, r.x + r.w - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
+      for (k = r.x + 1.6; k < r.x + r.w - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
+    });
+    [r.x + 1.0, r.x + r.w - 1.0].forEach(function (x) {
+      box(x - 0.012, x + 0.012, r.z + 0.5, r.z + r.d - 0.5, H - 0.04, H - 0.015, black, false);
+      for (k = r.z + 1.6; k < r.z + r.d - 1; k += 2.6) box(x - 0.03, x + 0.03, k - 0.03, k + 0.03, H - 0.17, H - 0.04, black, false);
+    });
+  });
+  /* minimalistické směrové značení na podlaze: 3 pruhy, plynulé oblouky bez ostrých rohů, na koncích a místy se tenčí */
+  function sm(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function stripes(pts) {
+    var curve = new THREE.CatmullRomCurve3(pts.map(function (q) { return new THREE.Vector3(q[0], 0, q[1]); }), false, 'catmullrom', 0.5);
+    var N = Math.max(60, Math.round(curve.getLength() * 6)), PT = curve.getPoints(N), pos = [], idx = [];
+    [-1, 0, 1].forEach(function (sg) {
+      var base = pos.length / 3, i, t, a, b, tx, tz, len, nx, nz, tp, off, wd, v;
+      for (i = 0; i <= N; i++) {
+        t = i / N; a = PT[Math.max(0, i - 1)]; b = PT[Math.min(N, i + 1)];
+        tx = b.x - a.x; tz = b.z - a.z; len = Math.sqrt(tx * tx + tz * tz) || 1; nx = -tz / len; nz = tx / len;
+        tp = sm(Math.min(t, 1 - t) / 0.12);
+        off = sg * 0.17 * (0.55 + 0.45 * tp);
+        wd = 0.05 * (0.25 + 0.75 * tp) * (0.65 + 0.35 * Math.abs(Math.cos(t * Math.PI * 3 + sg)));
+        pos.push(PT[i].x + nx * (off - wd / 2), 0.012, PT[i].z + nz * (off - wd / 2), PT[i].x + nx * (off + wd / 2), 0.012, PT[i].z + nz * (off + wd / 2));
+        if (i < N) { v = base + i * 2; idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+      }
+    });
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })));
+  }
+  stripes([[0, -11], [0, -4], [0, 4], [0, 13]]);
+  stripes([[0, -0.8], [0.9, -2.2], [3.5, -4.05], [8, -4.05], [14, -4.05], [20.5, -4.05]]);
+  stripes([[0, 0.8], [-0.9, 2.3], [-3.5, 4.05], [-8, 4.05], [-13, 4.05], [-15.4, 3.4], [-16.45, 1.4], [-16.45, -3], [-16.45, -7]]);
+  stripes([[-14, 4.05], [-15.5, 4.9], [-16.45, 6.4], [-16.45, 8.2]]);
+  function wallInfo(p) {
+    var r = roomByN(p.room), o, gx, gz;
+    if (p.wall === 'N') { gx = r.cx + p.at; o = roomAtPoint(gx, r.z - 0.3) ? 0.1 : 0; return { gx: gx, gz: r.z + o, nx: 0, nz: 1, lv: 0, maxD: r.d - 1.5 }; }
+    if (p.wall === 'S') { gx = r.cx + p.at; o = roomAtPoint(gx, r.z + r.d + 0.3) ? 0.1 : 0; return { gx: gx, gz: r.z + r.d - o, nx: 0, nz: -1, lv: 0, maxD: r.d - 1.5 }; }
+    if (p.wall === 'W') { gz = r.cz + p.at; o = roomAtPoint(r.x - 0.3, gz) ? 0.1 : 0; return { gx: r.x + o, gz: gz, nx: 1, nz: 0, lv: 0, maxD: r.w - 1.5 }; }
+    gz = r.cz + p.at; o = roomAtPoint(r.x + r.w + 0.3, gz) ? 0.1 : 0; return { gx: r.x + r.w - o, gz: gz, nx: -1, nz: 0, lv: 0, maxD: r.w - 1.5 };
+  }
+  /* boky plátna: krajní pixely fotky = obraz pokračuje přes hranu */
+  function edgeMats(p) {
+    var m = [], i;
+    for (i = 0; i < 6; i++) m.push(new THREE.MeshBasicMaterial({ color: 0xeeebe4 }));
+    if (!p.img) return m;
+    var im = new Image();
+    im.onload = function () {
+      var iw = im.naturalWidth, ih = im.naturalHeight, d = 3, o = Math.round(Math.min(iw, ih) * 0.006) + 2;
+      function mk(sx, sy, sw, sh, cw, ch, mi) {
+        var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, cw, ch);
+        m[mi].map = tex(c); m[mi].color.set(0xffffff); m[mi].needsUpdate = true;
+      }
+      mk(iw - o - d, 0, d, ih, 8, ih, 0); mk(o, 0, d, ih, 8, ih, 1); mk(0, o, iw, d, iw, 8, 2); mk(0, ih - o - d, iw, d, iw, 8, 3);
+    };
+    im.src = p.img;
+    return m;
+  }
+
+  /* ---------- ukázkové obrazy (kreslené kódem, později je nahradí fotky) ---------- */
+  var PAL = {
+    bright: ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#457b9d', '#9b5de5', '#f15bb5', '#00bbf9'],
+    warm:   ['#d62828', '#f77f00', '#fcbf49', '#eae2b7', '#9d0208', '#e85d04'],
+    cool:   ['#03045e', '#0077b6', '#00b4d8', '#90e0ef', '#48cae4', '#5e60ce'],
+    earth:  ['#582f0e', '#7f4f24', '#b08968', '#ddb892', '#606c38', '#283618']
+  };
+  function pick(r, a) { return a[Math.floor(r() * a.length)]; }
+  function gauss(r) { return (r() + r() + r() + r() - 2) / 2; }
+
+  function photoTex(p) {
+    var t = new THREE.TextureLoader().load(p.img);
+    t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+  }
+  function makeArt(p) {
+    if (p.img) return photoTex(p);
+    var S = 768, cw = p.w >= p.h ? S : Math.round(S * p.w / p.h), ch = p.h >= p.w ? S : Math.round(S * p.h / p.w);
+    var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    var g = cv.getContext('2d'), r = rng(p.seed), i, pal;
+    var pals = ['bright', 'warm', 'cool', 'earth'];
+    pal = PAL[pals[p.seed % pals.length]];
+    if (p.style === 'confetti') {
+      pal = PAL.bright;
+      g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, cw, ch);
+      g.shadowColor = 'rgba(0,0,0,.22)'; g.shadowBlur = 5; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
+      for (i = 0; i < 380; i++) {
+        var x = cw / 2 + gauss(r) * cw * 0.42, y = ch / 2 + gauss(r) * ch * 0.46, s = 10 + r() * 26;
+        g.save(); g.translate(x, y); g.rotate(r() * Math.PI * 2);
+        g.fillStyle = pick(r, pal); g.globalAlpha = 0.9;
+        g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.8, s * 0.7); g.lineTo(-s * 0.8, s * 0.7); g.closePath(); g.fill();
+        g.restore();
+      }
+    } else if (p.style === 'circles') {
+      g.fillStyle = '#f5f1ea'; g.fillRect(0, 0, cw, ch);
+      for (i = 0; i < 70; i++) {
+        g.globalAlpha = 0.25 + r() * 0.45; g.fillStyle = pick(r, pal);
+        g.beginPath(); g.arc(r() * cw, r() * ch, 20 + r() * cw * 0.16, 0, Math.PI * 2); g.fill();
+      }
+    } else if (p.style === 'strokes') {
+      g.fillStyle = '#14161b'; g.fillRect(0, 0, cw, ch);
+      g.lineCap = 'round';
+      for (i = 0; i < 46; i++) {
+        g.globalAlpha = 0.55 + r() * 0.4; g.strokeStyle = pick(r, pal); g.lineWidth = 6 + r() * 34;
+        g.beginPath(); g.moveTo(r() * cw, r() * ch);
+        g.bezierCurveTo(r() * cw, r() * ch, r() * cw, r() * ch, r() * cw, r() * ch); g.stroke();
+      }
+    } else if (p.style === 'blocks') {
+      g.fillStyle = '#eceae5'; g.fillRect(0, 0, cw, ch);
+      var n = 6, bw = cw / n, bh = ch / n, a, b;
+      for (a = 0; a < n; a++) for (b = 0; b < n; b++) {
+        var v = r();
+        g.fillStyle = v < 0.12 ? pick(r, PAL.warm) : (v < 0.5 ? '#16181c' : (v < 0.75 ? '#8d8f93' : '#eceae5'));
+        g.fillRect(a * bw + 4, b * bh + 4, bw * (r() < 0.2 ? 2 : 1) - 8, bh - 8);
+      }
+    } else {
+      var y0 = 0;
+      while (y0 < ch) {
+        var hh = 30 + r() * ch * 0.22, gr = g.createLinearGradient(0, y0, 0, y0 + hh);
+        gr.addColorStop(0, pick(r, pal)); gr.addColorStop(1, pick(r, pal));
+        g.fillStyle = gr; g.fillRect(0, y0, cw, hh + 1); y0 += hh;
+      }
+    }
+    return tex(cv);
+  }
+
+  var glowTex = (function () {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    var g = cv.getContext('2d'), gr = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(cv);
+  })();
+
+  var labels = [];
+  function pageUrl(p) { return 'https://www.dagmarsevcikova.cz/galerie/obraz/' + p.id + '/'; }
+  function drawLabel(cv, p) {
+    var g = cv.getContext('2d'), W = cv.width;
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, cv.height);
+    var fs = 46; g.font = '500 ' + fs + 'px Jost, sans-serif';
+    while (g.measureText(p.title).width > W - 48 && fs > 24) { fs -= 2; g.font = '500 ' + fs + 'px Jost, sans-serif'; }
+    g.fillStyle = '#1a1a1a'; g.fillText(p.title, 24, 66);
+    g.fillStyle = '#555'; g.font = '400 34px Jost, sans-serif'; g.fillText(p.w + ' × ' + p.h + ' cm', 24, 116);
+    try {
+      var q = qrcode(0, 'M'); q.addData(pageUrl(p)); q.make();
+      var n = q.getModuleCount(), s = 300, c = s / n, x0 = (W - s) / 2, y0 = 150, r, k;
+      g.fillStyle = '#111';
+      for (r = 0; r < n; r++) for (k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(x0 + k * c, y0 + r * c, c + 0.6, c + 0.6);
+    } catch (e) {}
+    g.fillStyle = '#777'; g.font = '400 24px Jost, sans-serif'; g.textAlign = 'center';
+    g.fillText('dagmarsevcikova.cz', W / 2, 490);
+    if (p.sold) { g.fillStyle = '#9b1c1c'; g.font = '500 52px Jost, sans-serif'; g.fillText('PRODÁNO', W / 2, 580); }
+    g.textAlign = 'left';
+  }
+  function labelTexture(p) {
+    var cv = document.createElement('canvas'); cv.width = 400; cv.height = 620;
+    drawLabel(cv, p);
+    var t = tex(cv); labels.push({ cv: cv, p: p, t: t }); return t;
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { labels.forEach(function (l) { drawLabel(l.cv, l.p); l.t.needsUpdate = true; }); });
+  }
+
+  var clickables = floors.slice(), views = [];
+
+  PAINTINGS.forEach(function (p, i) {
+    var wl = wallInfo(p), w = p.w / 100, h = p.h / 100, base = 0;
+    var gx = wl.gx, gz = wl.gz;
+    var grp = new THREE.Group();
+    grp.position.set(gx, base + ART_Y, gz);
+    grp.rotation.y = Math.atan2(wl.nx, wl.nz);
+
+    var glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.7, h + 1.7),
+      new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false }));
+    glow.position.z = 0.004; grp.add(glow);
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), edgeMats(p));
+    frame.position.z = 0.022; grp.add(frame);
+    var art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: makeArt(p) }));
+    art.position.z = 0.0435; art.userData.pi = i; grp.add(art); clickables.push(art);
+
+    var ll = Math.min(1.0, Math.max(0.5, w * 0.55)), ly = h / 2 + 0.11;
+    var tube = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, ll, 18), silver);
+    tube.rotation.z = Math.PI / 2; tube.position.set(0, ly, 0.2); grp.add(tube);
+    [-1, 1].forEach(function (sd) {
+      var ec = new THREE.Mesh(new THREE.SphereGeometry(0.031, 12, 8), silver); ec.position.set(sd * ll / 2, ly, 0.2); grp.add(ec);
+    });
+    var lplate = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 20), silver);
+    lplate.rotation.x = Math.PI / 2; lplate.position.set(0, ly + 0.05, 0.01); grp.add(lplate);
+    var larm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 10), silver);
+    larm1.rotation.x = Math.PI / 2; larm1.position.set(0, ly + 0.05, 0.11); grp.add(larm1);
+    var larm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 10), silver);
+    larm2.position.set(0, ly + 0.03, 0.2); grp.add(larm2);
+
+    var lab = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.465), new THREE.MeshBasicMaterial({ map: labelTexture(p) }));
+    lab.position.set(w / 2 + 0.27, -h / 2 + 0.30, 0.006); grp.add(lab);
+
+    scene.add(grp);
+    views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
+  });
+
+  /* ---------- úvodní stěna: místo pro portrét a podpis ---------- */
+  var intro = new THREE.Group();
+  intro.position.set(roomByN(1).cx, 0, roomByN(1).z + D);
+  intro.rotation.y = Math.PI;
+  (function () {
+    var bg = new THREE.Mesh(new THREE.PlaneGeometry(roomByN(1).w, H), new THREE.MeshBasicMaterial({ color: 0x0b0b0d }));
+    bg.position.set(0, H / 2, 0.004); bg.userData.about = true; intro.add(bg); clickables.push(bg);
+    var edge = new THREE.Mesh(new THREE.BoxGeometry(roomByN(1).w, 0.03, 0.02), brass);
+    edge.position.set(0, H - 0.03, 0.012); intro.add(edge);
+
+    var cv = document.createElement('canvas'); cv.width = 400; cv.height = 560;
+    var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 400, 560);
+    gr.addColorStop(0, '#8d8a84'); gr.addColorStop(1, '#4d4a46');
+    g.fillStyle = gr; g.fillRect(0, 0, 400, 560);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '400 30px Jost, sans-serif'; g.textAlign = 'center';
+    g.fillText('místo pro', 200, 270); g.fillText('portrét autorky', 200, 312);
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.82), new THREE.MeshBasicMaterial({ map: tex(cv) }));
+    m.position.set(0, 1.5, 0.008); m.userData.about = true; intro.add(m); clickables.push(m);
+
+    var sc = document.createElement('canvas'); sc.width = 1024; sc.height = 256;
+    var stx = new THREE.CanvasTexture(sc); stx.encoding = THREE.sRGBEncoding;
+    function sign() {
+      var s = sc.getContext('2d');
+      s.clearRect(0, 0, 1024, 256);
+      s.fillStyle = '#ffffff'; s.textAlign = 'center'; s.textBaseline = 'middle';
+      s.font = '120px "Great Vibes", "Brush Script MT", cursive';
+      s.fillText('Dagmar Ševčíková', 512, 128);
+      stx.needsUpdate = true;
+    }
+    sign();
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('120px "Great Vibes"').then(sign, function () {});
+    }
+    var sm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: stx, transparent: true }));
+    sm.position.set(0, 0.38, 0.008); intro.add(sm);
+  })();
+  scene.add(intro);
+
+  /* ---------- značka kroku ---------- */
+  var marker = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.25, 40),
+    new THREE.MeshBasicMaterial({ color: 0x17a2a2, transparent: true, opacity: 0, depthWrite: false }));
+  marker.rotation.x = -Math.PI / 2; scene.add(marker);
+
+  /* ---------- pohyb sály ---------- */
+  var st = { x: roomByN(1).cx, z: roomByN(1).cz + 3, y: EYE, yaw: 0, pitch: 0.04, level: 0, onStair: false };
+  var path = [], onArrive = null, lastDist = 1e9, stall = 0;
+  var cur = -1, playing = false, playTimer = null;
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function pushOut(p) {
+    for (var i = 0; i < OBST.length; i++) {
+      var o = OBST[i], ax0 = o.x0 - M, ax1 = o.x1 + M, az0 = o.z0 - M, az1 = o.z1 + M;
+      if (p.x > ax0 && p.x < ax1 && p.z > az0 && p.z < az1) {
+        var dl = p.x - ax0, dr = ax1 - p.x, dn = p.z - az0, ds = az1 - p.z, mn = Math.min(dl, dr, dn, ds);
+        if (mn === dl) p.x = ax0; else if (mn === dr) p.x = ax1; else if (mn === dn) p.z = az0; else p.z = az1;
+      }
+    }
+  }
+  function roomClamp(p) {
+    var bd = 1e9, bx = p.x, bz = p.z, i, q, qx, qz, d;
+    for (i = 0; i < WALK.length; i++) {
+      q = WALK[i]; qx = clamp(p.x, q.x0, q.x1); qz = clamp(p.z, q.z0, q.z1);
+      d = (p.x - qx) * (p.x - qx) + (p.z - qz) * (p.z - qz);
+      if (d < bd) { bd = d; bx = qx; bz = qz; }
+    }
+    p.x = bx; p.z = bz;
+  }
+  function legal(lv, x, z) { var p = { x: x, z: z }; roomClamp(p); pushOut(p); return p; }
+  function resolve(nx, nz) { var p = { x: nx, z: nz }; roomClamp(p); pushOut(p); return p; }
+  function roomIdx(x, z) {
+    var bd = 1e9, bi = 0, i, r, qx, qz, d;
+    for (i = 0; i < ROOMS.length; i++) {
+      r = ROOMS[i]; qx = clamp(x, r.x, r.x + r.w); qz = clamp(z, r.z, r.z + D);
+      d = (x - qx) * (x - qx) + (z - qz) * (z - qz) + (x - r.cx) * (x - r.cx) * 1e-4 + (z - r.cz) * (z - r.cz) * 1e-4;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return bi;
+  }
+  function segHits(a, b, R) {
+    var t0 = 0, t1 = 1, dx = b.x - a.x, dz = b.z - a.z, p = [-dx, dx, -dz, dz], q = [a.x - R.x0, R.x1 - a.x, a.z - R.z0, R.z1 - a.z], i, r;
+    for (i = 0; i < 4; i++) {
+      if (p[i] === 0) { if (q[i] < 0) return false; }
+      else { r = q[i] / p[i]; if (p[i] < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } }
+    }
+    return t0 <= t1;
+  }
+  function pathLen(a, w, b) { var p = [a].concat(w, [b]), s = 0, i; for (i = 0; i < p.length - 1; i++) s += Math.abs(p[i + 1].x - p[i].x) + Math.abs(p[i + 1].z - p[i].z); return s; }
+  function detour(a, b) {
+    var i, F, R, E = M + 0.2, e = 0.15, vert, south, east, wA, wB;
+    for (i = 0; i < OBST.length; i++) {
+      F = OBST[i]; if (!F.furn) continue;
+      R = { x0: F.x0 - E, x1: F.x1 + E, z0: F.z0 - E, z1: F.z1 + E };
+      if (!segHits(a, b, R)) continue;
+      vert = Math.abs(b.z - a.z) >= Math.abs(b.x - a.x);
+      if (vert) {
+        south = a.z > b.z;
+        wA = [{ x: R.x1 + e, z: south ? R.z1 + e : R.z0 - e }, { x: R.x1 + e, z: south ? R.z0 - e : R.z1 + e }];
+        wB = [{ x: R.x0 - e, z: south ? R.z1 + e : R.z0 - e }, { x: R.x0 - e, z: south ? R.z0 - e : R.z1 + e }];
+      } else {
+        east = a.x < b.x;
+        wA = [{ x: east ? R.x0 - e : R.x1 + e, z: R.z0 - e }, { x: east ? R.x1 + e : R.x0 - e, z: R.z0 - e }];
+        wB = [{ x: east ? R.x0 - e : R.x1 + e, z: R.z1 + e }, { x: east ? R.x1 + e : R.x0 - e, z: R.z1 + e }];
+      }
+      return pathLen(a, wA, b) <= pathLen(a, wB, b) ? wA : wB;
+    }
+    return [];
+  }
+  // trasa: sály přes průchody (BFS), před a za každým průchodem bod 1,3 m od něj, nábytek se obchází
+  function plan(to) {
+    var ra = roomIdx(st.x, st.z), rb = roomIdx(to.x, to.z), prev = {}, via = {}, queue = [ra], seen = {}, seq = [], pts = [], out = [];
+    var c, j, p, ia, ib, nx2, A, B, dx, dz, cur2, i, k, dt, last = { x: st.x, z: st.z };
+    seen[ra] = true;
+    while (queue.length) {
+      c = queue.shift(); if (c === rb) break;
+      for (j = 0; j < PASS.length; j++) {
+        p = PASS[j]; ia = ROOMS.indexOf(roomByN(p.a)); ib = ROOMS.indexOf(roomByN(p.b));
+        nx2 = ia === c ? ib : (ib === c ? ia : -1);
+        if (nx2 >= 0 && !seen[nx2]) { seen[nx2] = true; prev[nx2] = c; via[nx2] = p; queue.push(nx2); }
+      }
+    }
+    for (c = rb; c !== ra && prev[c] !== undefined; c = prev[c]) seq.unshift(c);
+    cur2 = ra;
+    for (i = 0; i < seq.length; i++) {
+      p = via[seq[i]]; A = ROOMS[cur2]; B = ROOMS[seq[i]];
+      dx = p.ax === 'x' ? (B.cx > A.cx ? 1 : -1) : 0; dz = p.ax === 'z' ? (B.cz > A.cz ? 1 : -1) : 0;
+      pts.push({ x: p.x - dx * 1.3, z: p.z - dz * 1.3, lv: 0 }, { x: p.x + dx * 1.3, z: p.z + dz * 1.3, lv: 0 });
+      cur2 = seq[i];
+    }
+    pts.push(to);
+    for (i = 0; i < pts.length; i++) {
+      dt = detour(last, pts[i]);
+      for (k = 0; k < dt.length; k++) { dt[k].lv = 0; out.push(dt[k]); }
+      out.push(pts[i]); last = pts[i];
+    }
+    return out;
+  }
+  function go(to, cb) { path = plan(to); onArrive = cb || null; lastDist = 1e9; stall = 0; }
+
+  function angDiff(a, b) { var d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+
+  function viewPose(i) {
+    var v = views[i], vf = camera.fov * Math.PI / 180;
+    var hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+    var d = Math.max((v.h / 2) / Math.tan(vf / 2), (v.w / 2) / Math.tan(hf / 2)) * 1.45;
+    d = clamp(d, 1.7, v.maxD);
+    return { x: v.gx + v.nx * d, z: v.gz + v.nz * d, yaw: Math.atan2(v.nx, v.nz), lv: v.lv };
+  }
+
+  var card = document.getElementById('card'), countEl = document.getElementById('count');
+  function showCard(t, d, txt) {
+    document.getElementById('ct').textContent = t;
+    document.getElementById('cd').textContent = d;
+    document.getElementById('cp').textContent = txt; document.getElementById('cp').dir = 'ltr';
+    document.getElementById('csold').style.display = 'none'; flagsEl.style.display = 'none'; au.pause(); au.style.display = 'none';
+    card.style.display = 'block';
+  }
+  var au = document.getElementById('au'), flagsEl = document.getElementById('flags'), curP = null;
+  var WAIT = { cz: 'Věta k obrazu bude doplněna.', en: 'Translation to be added.', es: 'Traducción pendiente.', ar: 'الترجمة قريبًا.' };
+  function setLang(l) {
+    var s = curP && curP.s && curP.s[l];
+    var cp = document.getElementById('cp');
+    cp.textContent = s || WAIT[l]; cp.dir = l === 'ar' ? 'rtl' : 'ltr';
+    Array.prototype.forEach.call(flagsEl.children, function (b) { b.classList.toggle('on', b.getAttribute('data-l') === l); });
+  }
+  Array.prototype.forEach.call(flagsEl.children, function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-l')); }); });
+  function showPainting(p) {
+    curP = p;
+    document.getElementById('ct').textContent = p.title;
+    document.getElementById('cd').textContent = p.w + ' × ' + p.h + ' cm';
+    document.getElementById('csold').style.display = p.sold ? 'block' : 'none';
+    flagsEl.style.display = 'flex'; setLang('cz');
+    au.pause();
+    if (p.audio) { au.src = p.audio; au.style.display = 'block'; } else { au.removeAttribute('src'); au.style.display = 'none'; }
+    card.style.display = 'block';
+  }
+  function hideCard() { card.style.display = 'none'; au.pause(); }
+  document.getElementById('cardx').addEventListener('click', hideCard);
+
+  function focus(i) {
+    cur = (i + PAINTINGS.length) % PAINTINGS.length;
+    var p = PAINTINGS[cur];
+    countEl.textContent = (cur + 1) + ' / ' + PAINTINGS.length;
+    showPainting(p);
+    go(viewPose(cur), function () {
+      if (playing) { clearTimeout(playTimer); playTimer = setTimeout(function () { if (playing) focus(cur + 1); }, 4500); }
+    });
+    hideHint();
+  }
+  function setPlaying(on) {
+    playing = on; clearTimeout(playTimer);
+    document.getElementById('play').textContent = on ? '⏸' : '▶';
+    if (on) focus(cur + 1);
+  }
+  function userTookOver() { path = []; onArrive = null; if (playing) setPlaying(false); }
+
+  document.getElementById('next').addEventListener('click', function () { if (playing) setPlaying(false); focus(cur + 1); });
+  document.getElementById('prev').addEventListener('click', function () { if (playing) setPlaying(false); focus(cur < 0 ? PAINTINGS.length - 1 : cur - 1); });
+  document.getElementById('play').addEventListener('click', function () { setPlaying(!playing); });
+  document.getElementById('fs').addEventListener('click', function () {
+    try {
+      if (document.fullscreenElement) { document.exitFullscreen(); }
+      else {
+        var r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        if (r && r.catch) r.catch(function () {});
+      }
+    } catch (e) {}
+  });
+
+  var hint = document.getElementById('hint'), hintGone = false;
+  function hideHint() { if (!hintGone) { hintGone = true; hint.style.opacity = 0; } }
+  setTimeout(hideHint, 9000);
+
+  /* ---------- ovládání: tažení, klepnutí ---------- */
+  var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  var ptr = null;
+  function hit(ev) {
+    var r = canvas.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    var h = ray.intersectObjects(clickables, false);
+    return h.length ? h[0] : null;
+  }
+  canvas.addEventListener('pointerdown', function (ev) {
+    ptr = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY, moved: false };
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    canvas.classList.add('drag');
+  });
+  canvas.addEventListener('pointermove', function (ev) {
+    if (ptr && ev.pointerId === ptr.id) {
+      var dx = ev.clientX - ptr.x, dy = ev.clientY - ptr.y;
+      ptr.x = ev.clientX; ptr.y = ev.clientY;
+      if (!ptr.moved && Math.abs(ev.clientX - ptr.sx) + Math.abs(ev.clientY - ptr.sy) > 7) { ptr.moved = true; userTookOver(); hideHint(); }
+      if (ptr.moved) {
+        st.yaw += dx * 0.0045;
+        st.pitch = clamp(st.pitch + dy * 0.0045, -0.9, 1.1);
+      }
+    } else if (!ptr && ev.pointerType === 'mouse') {
+      var h = hit(ev);
+      canvas.classList.toggle('point', !!(h && (h.object.userData.pi !== undefined || h.object.userData.about || h.object.userData.stair)));
+    }
+  });
+  function up(ev) {
+    if (!ptr || ev.pointerId !== ptr.id) return;
+    var wasTap = !ptr.moved; ptr = null; canvas.classList.remove('drag');
+    if (!wasTap || ev.type === 'pointercancel') return;
+    var h = hit(ev); if (!h) return;
+    var u = h.object.userData;
+    if (u.block) return;
+    if (u.pi !== undefined) { if (playing) setPlaying(false); focus(u.pi); return; }
+    if (u.about) { showCard('Úvodní stěna', 'portrét a podpis', 'Sem přijde fotka autorky a krátký text o ní.'); return; }
+    if (playing) setPlaying(false);
+    hideCard(); hideHint();
+    var p = legal(u.lv, h.point.x, h.point.z);
+    marker.position.set(p.x, u.lv * FH + 0.014, p.z); marker.material.opacity = 0.95;
+    go({ x: p.x, z: p.z, lv: u.lv, yaw: null }, null);
+  }
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+
+  /* ---------- joystick ---------- */
+  var joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
+  var joy = { id: null, x: 0, y: 0 };
+  function joySet(ev) {
+    var r = joyEl.getBoundingClientRect(), R = r.width / 2;
+    var x = (ev.clientX - r.left - R) / R, y = (ev.clientY - r.top - R) / R, l = Math.sqrt(x * x + y * y);
+    if (l > 1) { x /= l; y /= l; }
+    joy.x = x; joy.y = y;
+    knob.style.transform = 'translate(' + (x * 30) + 'px,' + (y * 30) + 'px)';
+  }
+  joyEl.addEventListener('pointerdown', function (ev) {
+    joy.id = ev.pointerId; try { joyEl.setPointerCapture(ev.pointerId); } catch (e) {}
+    userTookOver(); hideHint(); hideCard(); joySet(ev); ev.preventDefault();
+  });
+  joyEl.addEventListener('pointermove', function (ev) { if (ev.pointerId === joy.id) joySet(ev); });
+  function joyUp(ev) { if (ev.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; }
+  joyEl.addEventListener('pointerup', joyUp);
+  joyEl.addEventListener('pointercancel', joyUp);
+
+  /* ---------- klávesnice ---------- */
+  var keys = {};
+  window.addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) {
+      keys[k] = true; userTookOver(); hideHint(); e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('blur', function () { keys = {}; });
+
+  /* ---------- smyčka ---------- */
+  function resize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize); resize();
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+
+    var fwd = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y;
+    var strafe = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+    var turn = (keys.arrowleft ? 1 : 0) - (keys.arrowright ? 1 : 0) - joy.x * 0.9;
+    if (fwd || strafe || turn) {
+      st.yaw += turn * 1.7 * dt;
+      var sp = 2.6 * dt, fx = -Math.sin(st.yaw), fz = -Math.cos(st.yaw);
+      var np = resolve(st.x + (fx * fwd - fz * strafe) * sp, st.z + (fz * fwd + fx * strafe) * sp);
+      st.x = np.x; st.z = np.z;
+    }
+
+    if (path.length) {
+      var wp = path[0], fin = path.length === 1;
+      var dx = wp.x - st.x, dz = wp.z - st.z, dist = Math.sqrt(dx * dx + dz * dz);
+      if (dist > 0.001) {
+        var v = fin ? clamp(dist * 3, 0.5, 3.2) : 3.2, step = Math.min(dist, v * dt);
+        var q = resolve(st.x + dx / dist * step, st.z + dz / dist * step);
+        st.x = q.x; st.z = q.z;
+      }
+      var hasYaw = fin && wp.yaw !== null && wp.yaw !== undefined;
+      var want = (hasYaw && dist < 1.3) ? wp.yaw : (dist > 0.25 ? Math.atan2(-dx, -dz) : st.yaw);
+      var da = angDiff(want, st.yaw);
+      st.yaw += da * (1 - Math.exp(-dt * 5));
+      st.pitch += (0 - st.pitch) * (1 - Math.exp(-dt * 3));
+      if (dist > lastDist - 0.0005) stall++; else stall = 0;
+      lastDist = dist;
+      if (stall > 45 && dist > 0.05) { st.x = wp.x; st.z = wp.z; st.level = wp.lv; st.onStair = false; dist = 0; }
+      if (!fin) {
+        if (dist < 0.2) { path.shift(); lastDist = 1e9; stall = 0; }
+      } else if (dist < 0.03 && (!hasYaw || Math.abs(da) < 0.012)) {
+        st.x = wp.x; st.z = wp.z; if (hasYaw) st.yaw = wp.yaw;
+        var cb = onArrive; path = []; onArrive = null; if (cb) cb();
+      }
+    }
+    if (marker.material.opacity > 0) marker.material.opacity = Math.max(0, marker.material.opacity - dt * 0.7);
+
+    var ty = EYE;
+    st.y += (ty - st.y) * (1 - Math.exp(-dt * 14));
+    camera.position.set(st.x, st.y, st.z);
+    camera.rotation.set(st.pitch, st.yaw, 0);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
