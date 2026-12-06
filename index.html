@@ -92,9 +92,9 @@
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 3, wall: 'W', at: 0.0, sold: false, img: 'obrazy/liberte.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10408, title: 'Momentum', w: 160, h: 100, room: 3, wall: 'E', at: 0.0, sold: false, img: 'obrazy/momentum.jpg', audio: '',
+    { id: 10408, title: 'Momentum', w: 160, h: 100, room: 3, wall: 'E', at: -0.75, sold: false, img: 'obrazy/momentum.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10403, title: 'Úsvit', w: 110, h: 110, room: 3, wall: 'N', at: 0.0, sold: false, img: 'obrazy/usvit.jpg', audio: '',
+    { id: 10403, title: 'Úsvit', w: 110, h: 110, beside: 10408, sold: false, img: 'obrazy/usvit.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10402, title: 'Radost', w: 110, h: 110, room: 5, wall: 'E', at: 0.0, sold: false, img: 'obrazy/radost.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } }
@@ -810,6 +810,33 @@
     var zc = (z0 + pc - hd) / 2, mpp = segW / Wc;
     INFO_ROOM6.pose = { x: xw - 3.2, z: zc, yaw: -Math.PI / 2 };
     hotspot(grp6, ((x0 + 386.5 * s) - Wc / 2) * mpp, H * (1 - (y0 + 270 * s) / Hc), 730 * s * mpp, 480 * s * H / Hc, INFO_ROOM6);
+  })();
+
+  /* sál 3: černá stěna naproti vstupu (severní stěna) – uvítací obrázek a adresy webu */
+  (function () {
+    var r3 = roomByN(3); if (!r3) return;
+    var WW = r3.w, Wc = 2048, Hc = Math.round(Wc * H / WW), s = (Hc * 0.8667) / 544, x0 = (Wc - 773 * s) / 2, y0 = (Hc - 544 * s) / 2;
+    var cv = document.createElement('canvas'); cv.width = Wc; cv.height = Hc;
+    var grp3 = new THREE.Group(); grp3.position.set(r3.cx, 0, r3.z + 0.004); scene.add(grp3);
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(WW, H), new THREE.MeshBasicMaterial({ map: lite(tex(cv)) }));
+    mesh.position.set(0, H / 2, 0); grp3.add(mesh);
+    var bi = null;
+    function draw() {
+      var g = cv.getContext('2d');
+      g.fillStyle = '#000000'; g.fillRect(0, 0, Wc, Hc);
+      if (bi) g.drawImage(bi, x0 + 43 * s, y0 + 55 * s, 687 * s, 356 * s);
+      else { g.fillStyle = '#ffffff'; g.fillRect(x0 + 43 * s, y0 + 55 * s, 687 * s, 356 * s); }
+      g.fillStyle = '#ffffff'; g.font = '400 ' + (16 * s) + 'px Jost, sans-serif'; g.textAlign = 'left';
+      g.fillText('www.dagmarsevcikova.cz', x0 + 44 * s, y0 + 476 * s);
+      g.textAlign = 'right'; g.fillText('www.dagmarsevcikova.com', x0 + 730 * s, y0 + 476 * s); g.textAlign = 'left';
+      mesh.material.map.needsUpdate = true;
+    }
+    draw();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    if (BANNER_IMG) { bi = new Image(); bi.onload = draw; bi.src = BANNER_IMG; }
+    var mpp = WW / Wc;
+    var info3 = { title: INFO_ROOM6.title, sub: INFO_ROOM6.sub, s: INFO_ROOM6.s, pose: { x: r3.cx, z: r3.z + 3.2, yaw: 0 } };
+    hotspot(grp3, ((x0 + 386.5 * s) - Wc / 2) * mpp, H * (1 - (y0 + 270 * s) / Hc), 730 * s * mpp, 480 * s * H / Hc, info3);
   })();
 
   /* ---------- plánek: kde se divák právě nachází ---------- */

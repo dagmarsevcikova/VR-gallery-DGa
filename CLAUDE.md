@@ -24,7 +24,7 @@
 ## Konstanty a rozložení
 - D=11 (hloubka sálů), H=3.0 (výška zdí), DOOR=2.5 (šířka průchodu), DOORH=2.4, ART_Y=1.45 (střed obrazů), SH=2.5 (zdi se světlíky), EYE=1.6, M=0.45.
 - Mřížka: XE=[-26,-15,-4,4,15,26], ZE=[-16.5,-5.5,5.5,16.5].
-- Sály: 3 sever, 2 střed, 1 jih (šířka 8 m); 4 a 5 vlevo/vpravo (11x11); 6 a 7 dál vlevo/vpravo (skryté, připravené); 8 nad 6+4, 9 pod (22x11).
+- Sály: 3 sever (severní stěna = černá stěna s uvítacím obrázkem, naproti vstupu), 2 střed, 1 jih (šířka 8 m, jižní stěna = úvodní text s fotkou); 4 a 5 vlevo/vpravo (11x11); 6 a 7 dál vlevo/vpravo (skryté, připravené); 8 nad 6+4, 9 pod (22x11).
 - Pole `ROOMS_ALL` (c0,c1,r0,r1,side,hidden) a `PASS_ALL` (průchody 250 cm, sklo jen mezi 1–2–3).
 
 ## Pole PAINTINGS
@@ -48,5 +48,5 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 - Chybí věty (4 jazyky) a audio k obrazům.
 - Překlady en/es/ar jsou strojové, potřebují kontrolu rodilým mluvčím.
 - `INSTAGRAM_URL` je prázdná.
-- Chybí fotka autorky v plné velikosti a bílé logo (PNG s průhledností).
+- Chybí bílé logo (PNG s průhledností). Fotka autorky (`obrazy/autorka.jpg`) a uvítací obrázek (`obrazy/uvod-banner.jpg`) jsou vyříznuté z jejích návrhů.
 - Zbývá ~70 obrazů k přidání.
