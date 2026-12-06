@@ -10,13 +10,14 @@
 - Starý web dagmarsevcikova.cz / .com (PHP, autor bratr Ládík) se NIKDY nemění. Web jen odkazuje na galerii.
 
 ## Co je v repozitáři
+- Repozitář: `dagmarsevcikova/VR-gallery-DGa` (GitHub).
 - `index.html` – celá galerie v jednom souboru (three.js r128, qrcode-generator 1.4.4, písma Jost + Great Vibes).
 - `obrazy/` – fotky obrazů (`otevrena-dlan.jpg`, `liberte.jpg`, `momentum.jpg`, `radost.jpg`, `usvit.jpg`), `autorka.jpg`, `uvod-banner.jpg`.
 - `CLAUDE.md` – tento soubor.
 
 ## Nasazení
 - Cloudflare Workers (statický web) sleduje větev `main` a po každé změně sám nasadí.
-- Adresa: https://vr---gallery.dagmarsevcikova-dga.workers.dev
+- Adresa: https://vr-gallery-dga.dagmarsevcikova-dga.workers.dev/
 - Změny dělej na větvi a otevři pull request. Do `main` je vloží (Merge) jen Dáša.
 - Po změně vždy řekni, že má stisknout Merge a počkat cca 1 minutu na nasazení.
 
