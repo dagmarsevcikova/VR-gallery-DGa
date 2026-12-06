@@ -12,7 +12,7 @@
 ## Co je v repozitáři
 - Repozitář: `dagmarsevcikova/VR-gallery-DGa` (GitHub).
 - `index.html` – celá galerie v jednom souboru (three.js r128, qrcode-generator 1.4.4, písma Jost + Great Vibes).
-- `obrazy/` – fotky obrazů (`otevrena-dlan.jpg`, `liberte.jpg`, `momentum.jpg`, `radost.jpg`, `usvit.jpg`), `autorka.jpg`, `uvod-banner.jpg`.
+- `obrazy/` – fotky obrazů (`otevrena-dlan.jpg`, `liberte.jpg`, `momentum.jpg`, `radost.jpg`, `usvit.jpg`), `autorka.jpg` (fotka na úvodu), `podpis.png` (ručně psaný podpis na úvodu), `logo-bile.png` (bílé logo DGA v sále 6), `uvod-banner.jpg` (sál 3).
 - `CLAUDE.md` – tento soubor.
 
 ## Nasazení
@@ -48,5 +48,5 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 - Chybí věty (4 jazyky) a audio k obrazům.
 - Překlady en/es/ar jsou strojové, potřebují kontrolu rodilým mluvčím.
 - `INSTAGRAM_URL` je prázdná.
-- Chybí bílé logo (PNG s průhledností). Fotka autorky (`obrazy/autorka.jpg`) a uvítací obrázek (`obrazy/uvod-banner.jpg`) jsou vyříznuté z jejích návrhů.
+- Uvítací obrázek (`obrazy/uvod-banner.jpg`, sál 3) je vyříznutý z jejího návrhu.
 - Zbývá ~70 obrazů k přidání.
