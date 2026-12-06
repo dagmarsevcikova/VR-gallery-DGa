@@ -35,6 +35,8 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 - Jen červená tečka „prodáno“. Žádná cena, žádné „rezervováno“.
 - Fotka obrazu musí být čistý obraz (bez zdi a rámu).
 - Lampy nad obrazy jsou černé.
+- Styl podle vzoru: leštěný šedý beton, čisté bílé zdi, tenké černé stropní kolejnice s bodovkami (2 bodovky míří na každý obraz).
+- Velká okna (pole `GLASS_EXT`): sál 8 sever, sál 9 jih, sál 7 východ. Na tyto stěny se obrazy nevěší.
 - Rozměry a fotky se berou z webu dagmarsevcikova.cz (Claude na web nemá přístup; Dáša pošle uložené HTML a fotku).
 
 ## Jak přidat obraz

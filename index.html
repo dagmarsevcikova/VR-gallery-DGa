@@ -318,7 +318,8 @@
     if (obst) OBST.push({ x0: x0, x1: x1, z0: z0, z1: z1 });
   }
   var skyMat = new THREE.MeshBasicMaterial({ color: 0xe3f2ff });
-  var concrete = new THREE.MeshLambertMaterial({ color: 0xcdccc8 });
+  var concrete = new THREE.MeshLambertMaterial({ color: 0xf3f2ee });   /* vnitřní zdi: čistá bílá */
+  var ceilMat = new THREE.MeshLambertMaterial({ color: 0xf6f6f4 });
   var seatMat = new THREE.MeshLambertMaterial({ color: 0x737172 });
   function flat(x, z, w, d, op, y, col) {
     var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
@@ -346,13 +347,14 @@
   }
   /* lavice uprostřed sálu */
   function bench(x, z) { box(x - 1.3, x + 1.3, z - 0.32, z + 0.32, 0, 0.44, seatMat, true); }
-  var floorMain = new THREE.MeshLambertMaterial({ map: concreteTex(), color: 0xffffff });
-  var floorSide = new THREE.MeshLambertMaterial({ map: floorMain.map, color: 0xe4e4e4 });
+  /* leštěný šedý beton: jemný lesk + slabý odraz okolí (odraz se spočítá jen jednou po startu) */
+  var floorMain = new THREE.MeshPhongMaterial({ map: concreteTex(), color: 0xf2f2f2, specular: 0x262626, shininess: 70, combine: THREE.MixOperation, reflectivity: 0.14 });
+  var floorSide = new THREE.MeshPhongMaterial({ map: floorMain.map, color: 0xe2e2e2, specular: 0x262626, shininess: 70, combine: THREE.MixOperation, reflectivity: 0.14 });
   var seatBlack = new THREE.MeshLambertMaterial({ color: 0x0b0b0c });
   var seatGrey = new THREE.MeshLambertMaterial({ color: 0x55575a });
   var rugMat = new THREE.MeshLambertMaterial({ color: 0xdcdcda });
   var silver = new THREE.MeshPhongMaterial({ color: 0x8e949b, emissive: 0x1d2126, specular: 0xdfe3e8, shininess: 110 });
-  var glassMat = new THREE.MeshBasicMaterial({ color: 0x2c3338, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+  var glassMat = new THREE.MeshBasicMaterial({ color: 0xc9d8de, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
   var WALK = [];
   function cyl(rt, rb, h, x, y, z, mat) {
     var m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 20), mat); m.position.set(x, y, z); scene.add(m); return m;
@@ -381,13 +383,13 @@
     for (i = 0; i < 2; i++) {
       a = segs[i][0]; b = segs[i][1]; n = Math.max(1, Math.round((b - a) / 1.4));
       gp = new THREE.Mesh(new THREE.PlaneGeometry(b - a, H), glassMat); gp.position.set((a + b) / 2, H / 2, zb); scene.add(gp);
-      for (j = 0; j <= n; j++) { px = a + (b - a) * j / n; box(px - 0.03, px + 0.03, zb - 0.05, zb + 0.05, 0, H, black, false); }
-      box(a, b, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
+      for (j = 0; j <= n; j++) { px = a + (b - a) * j / n; box(px - 0.02, px + 0.02, zb - 0.04, zb + 0.04, 0, H, black, false); }
+      box(a, b, zb - 0.04, zb + 0.04, DOORH - 0.02, DOORH + 0.02, black, false);
       box(a, b, zb - 0.05, zb + 0.05, 0, 0.05, black, false);
       OBST.push({ x0: a, x1: b, z0: zb - 0.05, z1: zb + 0.05 });
     }
     var tp = new THREE.Mesh(new THREE.PlaneGeometry(DOOR, H - DOORH), glassMat); tp.position.set(c, (H + DOORH) / 2, zb); scene.add(tp);
-    box(c - DOOR / 2, c + DOOR / 2, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
+    box(c - DOOR / 2, c + DOOR / 2, zb - 0.04, zb + 0.04, DOORH - 0.02, DOORH + 0.02, black, false);
     WALK.push({ x0: c - DOOR / 2 + M, x1: c + DOOR / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
   }
   function sharedZ(zb, lo, hi, A, B) {
@@ -407,28 +409,120 @@
     box(xb - 0.1, xb + 0.1, p.c - DOOR / 2, p.c + DOOR / 2, DOORH, H, concrete, false);
     WALK.push({ x0: xb - M - 0.05, x1: xb + M + 0.05, z0: p.c - DOOR / 2 + M, z1: p.c + DOOR / 2 - M });
   }
-  function extZ(zb, lo, hi, out) {
+  /* VELKÁ OKNA: obvodové stěny, které jsou prosklené (sál, stěna N/S/E/W). Na tyto stěny se nevěší obrazy. */
+  var GLASS_EXT = [{ room: 8, wall: 'N' }, { room: 9, wall: 'S' }, { room: 7, wall: 'E' }];
+  function isGlassExt(r, wall) {
+    for (var i = 0; i < GLASS_EXT.length; i++) if (GLASS_EXT[i].room === r.n && GLASS_EXT[i].wall === wall) return true;
+    return false;
+  }
+  /* sloučení mnoha malých dílů do jednoho tělesa = méně práce pro grafiku (plynulost na telefonu) */
+  function mergeGeos(list) {
+    var pos = [], nor = [], i, j;
+    for (i = 0; i < list.length; i++) {
+      var g = list[i].index ? list[i].toNonIndexed() : list[i], pa = g.attributes.position.array, na = g.attributes.normal.array;
+      for (j = 0; j < pa.length; j++) { pos.push(pa[j]); nor.push(na[j]); }
+    }
+    var m = new THREE.BufferGeometry();
+    m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return m;
+  }
+  var WINF = [];   /* černé rámy oken (sloučí se na konci) */
+  var outTex = null;
+  function outsideTexture() {
+    if (outTex) return outTex;
+    var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
+    var g = cv.getContext('2d'), r = rng(11), i, x, w, h, gr, hz = 512 * 0.91;
+    gr = g.createLinearGradient(0, 0, 0, hz);
+    gr.addColorStop(0, '#b9d2e6'); gr.addColorStop(0.7, '#e3edf3'); gr.addColorStop(1, '#f3f5f5');
+    g.fillStyle = gr; g.fillRect(0, 0, 1024, hz);
+    try { g.filter = 'blur(3px)'; } catch (e) {}
+    for (i = 0; i < 7; i++) {   /* vzdálené bílé budovy */
+      x = r() * 1024; w = 90 + r() * 200; h = 512 * (0.08 + r() * 0.22);
+      g.fillStyle = 'rgb(' + (226 + Math.floor(r() * 20)) + ',' + (228 + Math.floor(r() * 18)) + ',' + (228 + Math.floor(r() * 18)) + ')';
+      g.fillRect(x, hz - h, w, h); g.fillRect(x - 1024, hz - h, w, h);
+      g.fillStyle = 'rgba(150,160,166,0.35)';
+      for (var k = 1; k < 4; k++) { g.fillRect(x + 8, hz - h * k / 4, w - 16, 3); g.fillRect(x - 1024 + 8, hz - h * k / 4, w - 16, 3); }
+    }
+    for (i = 0; i < 26; i++) {   /* stromy */
+      x = r() * 1024; w = 7 + r() * 12;
+      g.fillStyle = 'rgba(' + (120 + Math.floor(r() * 30)) + ',' + (140 + Math.floor(r() * 30)) + ',' + (120 + Math.floor(r() * 20)) + ',0.85)';
+      g.beginPath(); g.ellipse(x, hz - w * 0.9, w * 0.6, w, 0, 0, Math.PI * 2); g.fill();
+    }
+    try { g.filter = 'none'; } catch (e) {}
+    var gg = g.createLinearGradient(0, hz, 0, 512); gg.addColorStop(0, '#e6e5e1'); gg.addColorStop(1, '#dcdbd6');
+    g.fillStyle = gg; g.fillRect(0, hz, 1024, 512 - hz);
+    outTex = lite(tex(cv)); outTex.wrapS = THREE.RepeatWrapping; return outTex;
+  }
+  function sunPatchTex(n) {
+    var cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+    var g = cv.getContext('2d'), j, mw = 512 / n * 0.06, gr;
+    try { g.filter = 'blur(6px)'; } catch (e) {}
+    gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,1)');
+    g.fillStyle = gr;
+    for (j = 0; j < n; j++) g.fillRect(512 * j / n + mw, 12, 512 / n - 2 * mw, 236);
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(0, 256 * 0.2 - 4, 512, 8);
+    var t = new THREE.CanvasTexture(cv); return t;
+  }
+  /* prosklená stěna od podlahy ke stropu: tenké černé rámy, výhled ven, sluneční světlo na podlaze.
+     ax 'z' = stěna podél osy x v poloze z = k; ax 'x' = stěna podél osy z v poloze x = k; out = směr ven (−1 / +1) */
+  function windowWall(ax, k, lo, hi, out) {
+    var len = hi - lo, n = Math.max(2, Math.round(len / 1.6)), j, a;
+    function fbox(a0, a1, d0, d1, y0, y1) {
+      var dz0 = k + out * d0, dz1 = k + out * d1, g;
+      if (ax === 'z') g = new THREE.BoxGeometry(a1 - a0, y1 - y0, Math.abs(dz1 - dz0)), g.translate((a0 + a1) / 2, (y0 + y1) / 2, (dz0 + dz1) / 2);
+      else g = new THREE.BoxGeometry(Math.abs(dz1 - dz0), y1 - y0, a1 - a0), g.translate((dz0 + dz1) / 2, (y0 + y1) / 2, (a0 + a1) / 2);
+      WINF.push(g);
+    }
+    for (j = 0; j <= n; j++) { a = lo + len * j / n; fbox(Math.max(lo, a - 0.025), Math.min(hi, a + 0.025), 0, 0.14, 0, H); }
+    fbox(lo, hi, 0, 0.14, 0, 0.06); fbox(lo, hi, 0, 0.14, H - 0.08, H); fbox(lo, hi, 0.03, 0.11, 2.38, 2.42);
+    var mid = (lo + hi) / 2, rot = ax === 'z' ? (out < 0 ? 0 : Math.PI) : (out < 0 ? Math.PI / 2 : -Math.PI / 2);
+    function place(m, d, y) { if (ax === 'z') m.position.set(mid, y, k + out * d); else m.position.set(k + out * d, y, mid); m.rotation.y = rot; scene.add(m); }
+    place(new THREE.Mesh(new THREE.PlaneGeometry(len, H), glassMat), 0.07, H / 2);
+    var bw = len + 60, bm = new THREE.MeshBasicMaterial({ map: outsideTexture() });
+    var bg = new THREE.PlaneGeometry(bw, 18), uv = bg.attributes.uv, q;
+    for (q = 0; q < uv.count; q++) uv.setX(q, uv.getX(q) * bw / 30);
+    place(new THREE.Mesh(bg, bm), 7.2, 9);
+    var gr = new THREE.Mesh(new THREE.PlaneGeometry(bw, 7.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xdcdbd6).convertSRGBToLinear() }));
+    gr.rotation.order = 'YXZ'; place(gr, 3.6, -0.02); gr.rotation.x = -Math.PI / 2;
+    if (ax === 'z') OBST.push({ x0: lo, x1: hi, z0: Math.min(k, k + out * 0.2), z1: Math.max(k, k + out * 0.2) });
+    else OBST.push({ x0: Math.min(k, k + out * 0.2), x1: Math.max(k, k + out * 0.2), z0: lo, z1: hi });
+    /* sluneční světlo dopadající oknem na podlahu (šikmý obdélník se stíny rámů) */
+    var dep = 4.2, sh = -1.8, P = [], i;
+    function pt(al, dd) { var aa = al + sh * dd / dep; return ax === 'z' ? [aa, 0.007, k - out * dd] : [k - out * dd, 0.007, aa]; }
+    P = P.concat(pt(lo, 0), pt(hi, 0), pt(hi, dep), pt(lo, dep));
+    var pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    pg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+    pg.setIndex([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]);
+    scene.add(new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: sunPatchTex(n), color: 0xfff0d2, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })));
+  }
+  function extZ(zb, lo, hi, out, r) {
+    if (r && isGlassExt(r, out < 0 ? 'N' : 'S')) { windowWall('z', zb, lo, hi, out); return; }
     box(lo, hi, out < 0 ? zb - 0.2 : zb, out < 0 ? zb : zb + 0.2, 0, H, wallMat, true);
     aoStrip((lo + hi) / 2, zb + (out < 0 ? 0.35 : -0.35), hi - lo, 0.7, out < 0 ? 1 : -1);
   }
-  function extX(xb, lo, hi, out) { box(out < 0 ? xb - 0.2 : xb, out < 0 ? xb : xb + 0.2, lo, hi, 0, H, wallMat, true); }
+  function extX(xb, lo, hi, out, r) {
+    if (r && isGlassExt(r, out < 0 ? 'W' : 'E')) { windowWall('x', xb, lo, hi, out); return; }
+    box(out < 0 ? xb - 0.2 : xb, out < 0 ? xb : xb + 0.2, lo, hi, 0, H, wallMat, true);
+  }
   ROOMS.forEach(function (r) {
     var c, rr, k, nb;
     var fl = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), r.side ? floorSide : floorMain);
     fl.rotation.x = -Math.PI / 2; fl.position.set(r.cx, 0, r.cz); fl.userData.lv = 0; scene.add(fl); floors.push(fl);
     WALK.push({ x0: r.x + M, x1: r.x + r.w - M, z0: r.z + M, z1: r.z + r.d - M });
     for (c = r.c0; c <= r.c1; c++) for (rr = r.r0; rr <= r.r1; rr++) {
-      nb = cellRoom(c, rr - 1); if (nb !== r) { if (!nb) extZ(ZE[rr], XE[c], XE[c + 1], -1); else sharedZ(ZE[rr], XE[c], XE[c + 1], r, nb); }
-      nb = cellRoom(c, rr + 1); if (!nb) extZ(ZE[rr + 1], XE[c], XE[c + 1], 1);
-      nb = cellRoom(c - 1, rr); if (nb !== r) { if (!nb) extX(XE[c], ZE[rr], ZE[rr + 1], -1); else sharedX(XE[c], ZE[rr], ZE[rr + 1], r, nb); }
-      nb = cellRoom(c + 1, rr); if (!nb) extX(XE[c + 1], ZE[rr], ZE[rr + 1], 1);
+      nb = cellRoom(c, rr - 1); if (nb !== r) { if (!nb) extZ(ZE[rr], XE[c], XE[c + 1], -1, r); else sharedZ(ZE[rr], XE[c], XE[c + 1], r, nb); }
+      nb = cellRoom(c, rr + 1); if (!nb) extZ(ZE[rr + 1], XE[c], XE[c + 1], 1, r);
+      nb = cellRoom(c - 1, rr); if (nb !== r) { if (!nb) extX(XE[c], ZE[rr], ZE[rr + 1], -1, r); else sharedX(XE[c], ZE[rr], ZE[rr + 1], r, nb); }
+      nb = cellRoom(c + 1, rr); if (!nb) extX(XE[c + 1], ZE[rr], ZE[rr + 1], 1, r);
     }
     /* strop se střešním oknem */
     var csh = new THREE.Shape(), WPW = r.w > 15 ? 9 : r.w - 2.6, WPD = r.d - 2.6, hp = new THREE.Path();
     csh.moveTo(-r.w / 2, -r.d / 2); csh.lineTo(r.w / 2, -r.d / 2); csh.lineTo(r.w / 2, r.d / 2); csh.lineTo(-r.w / 2, r.d / 2); csh.closePath();
     hp.moveTo(-WPW / 2, -WPD / 2); hp.lineTo(-WPW / 2, WPD / 2); hp.lineTo(WPW / 2, WPD / 2); hp.lineTo(WPW / 2, -WPD / 2); hp.closePath();
     csh.holes.push(hp);
-    var ce = new THREE.Mesh(new THREE.ShapeGeometry(csh), concrete);
+    var ce = new THREE.Mesh(new THREE.ShapeGeometry(csh), ceilMat);
     ce.rotation.x = Math.PI / 2; ce.position.set(r.cx, H, r.cz); scene.add(ce);
     skyLight(r.cx, r.cz, WPW, WPD);
     /* sezení a koberce */
@@ -440,16 +534,8 @@
       [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.25, r.cx + dx + 1.25, r.cz - 1.25, r.cz + 1.25, 2.0, black); });
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
-    /* černé kolejnice s bodovkami */
-    [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z) {
-      box(r.x + 0.5, r.x + r.w - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
-      for (k = r.x + 1.6; k < r.x + r.w - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
-    });
-    [r.x + 1.0, r.x + r.w - 1.0].forEach(function (x) {
-      box(x - 0.012, x + 0.012, r.z + 0.5, r.z + r.d - 0.5, H - 0.04, H - 0.015, black, false);
-      for (k = r.z + 1.6; k < r.z + r.d - 1; k += 2.6) box(x - 0.03, x + 0.03, k - 0.03, k + 0.03, H - 0.17, H - 0.04, black, false);
-    });
   });
+  if (WINF.length) scene.add(new THREE.Mesh(mergeGeos(WINF), black));
   /* minimalistické směrové značení na podlaze: 3 pruhy, plynulé oblouky bez ostrých rohů, na koncích a místy se tenčí */
   function sm(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   function stripes(pts) {
@@ -647,7 +733,7 @@
   var ledMat = new THREE.MeshBasicMaterial({ color: 0xfff4d8 });
   function canvasTex(w, h, fn) { var cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d'), w, h); var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t; }
   var washTex = canvasTex(8, 128, function (g, w, h) { var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,240,210,0.9)'); gr.addColorStop(0.6, 'rgba(255,240,210,0.15)'); gr.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-  var lampGlowTex = canvasTex(128, 128, function (g, w, h) { var gr = g.createRadialGradient(w / 2, h * 0.35, 0, w / 2, h * 0.35, w * 0.55); gr.addColorStop(0, 'rgba(255,238,200,0.85)'); gr.addColorStop(1, 'rgba(255,238,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  var lampGlowTex = canvasTex(128, 128, function (g, w, h) { var gr = g.createRadialGradient(w / 2, h * 0.5, 0, w / 2, h * 0.5, w * 0.49); gr.addColorStop(0, 'rgba(255,238,200,0.85)'); gr.addColorStop(1, 'rgba(255,238,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   function shadowTex(w, h) {
     var k = 300, W2 = Math.round((w + 0.5) * k), H2 = Math.round((h + 0.5) * k);
     return canvasTex(W2, H2, function (g) {
@@ -666,7 +752,7 @@
     var shd = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, h + 0.5), new THREE.MeshBasicMaterial({ map: shadowTex(w, h), transparent: true, opacity: 0.5, depthWrite: false }));
     shd.position.set(0.01, -0.02, 0.004); grp.add(shd);
     /* světlo nad obrazem na zdi */
-    var wglow = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(w, 0.8) * 1.1, 0.9), new THREE.MeshBasicMaterial({ map: lampGlowTex, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+    var wglow = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(w, 0.8) * 1.1, 0.9), new THREE.MeshBasicMaterial({ map: lampGlowTex, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }));
     wglow.position.set(0, h / 2 + 0.2, 0.005); grp.add(wglow);
     var frame = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), edgeMats(p));
     frame.position.z = 0.022; grp.add(frame);
@@ -706,6 +792,43 @@
     scene.add(grp);
     views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
   });
+
+  /* ---------- tenké černé stropní kolejnice s bodovými světly (nad každým obrazem dvě namířená světla) ---------- */
+  (function () {
+    var RAIL = [], LENS = [], T = 0.6, UP = new THREE.Vector3(0, -1, 0), ZF = new THREE.Vector3(0, 0, 1), mx = new THREE.Matrix4(), used = [];
+    function spot(px, pz, dx, dz) {
+      var st = new THREE.BoxGeometry(0.018, 0.08, 0.018); st.translate(px, H - 0.055, pz); RAIL.push(st);
+      var d = new THREE.Vector3(dx * Math.sin(T), -Math.cos(T), dz * Math.sin(T)).normalize(), qt = new THREE.Quaternion().setFromUnitVectors(UP, d);
+      var hd = new THREE.CylinderGeometry(0.03, 0.038, 0.13, 10); hd.applyMatrix4(mx.makeRotationFromQuaternion(qt)); hd.translate(px, H - 0.13, pz); RAIL.push(hd);
+      var ln = new THREE.CircleGeometry(0.031, 10); ln.applyMatrix4(mx.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(ZF, d)));
+      ln.translate(px + d.x * 0.0665, H - 0.13 + d.y * 0.0665, pz + d.z * 0.0665); LENS.push(ln);
+      used.push([px, pz]);
+    }
+    function near(px, pz) { for (var i = 0; i < used.length; i++) if (Math.abs(used[i][0] - px) + Math.abs(used[i][1] - pz) < 0.9) return true; return false; }
+    function rail(x0, x1, z0, z1) { var g = new THREE.BoxGeometry(x1 - x0, 0.025, z1 - z0); g.translate((x0 + x1) / 2, H - 0.0275, (z0 + z1) / 2); RAIL.push(g); }
+    views.forEach(function (v) {   /* světla namířená na obrazy */
+      var r = roomAtPoint(v.gx + v.nx * 0.5, v.gz + v.nz * 0.5); if (!r) return;
+      var ax = -v.nz, az = v.nx, offs = v.w > 1.2 ? [-v.w * 0.25, v.w * 0.25] : [-0.3, 0.3];
+      offs.forEach(function (o) {
+        var px = v.gx + ax * o, pz = v.gz + az * o;
+        if (v.nz !== 0) pz = v.nz > 0 ? r.z + 1.0 : r.z + r.d - 1.0; else px = v.nx > 0 ? r.x + 1.0 : r.x + r.w - 1.0;
+        spot(px, pz, -v.nx, -v.nz);
+      });
+    });
+    ROOMS.forEach(function (r) {
+      var k;
+      [[r.z + 1.0, -1], [r.z + r.d - 1.0, 1]].forEach(function (a) {
+        rail(r.x + 0.5, r.x + r.w - 0.5, a[0] - 0.012, a[0] + 0.012);
+        for (k = r.x + 1.6; k < r.x + r.w - 1; k += 2.6) if (!near(k, a[0])) spot(k, a[0], 0, a[1]);
+      });
+      [[r.x + 1.0, -1], [r.x + r.w - 1.0, 1]].forEach(function (a) {
+        rail(a[0] - 0.012, a[0] + 0.012, r.z + 0.5, r.z + r.d - 0.5);
+        for (k = r.z + 1.6; k < r.z + r.d - 1; k += 2.6) if (!near(a[0], k)) spot(a[0], k, a[1], 0);
+      });
+    });
+    scene.add(new THREE.Mesh(mergeGeos(RAIL), black));
+    scene.add(new THREE.Mesh(mergeGeos(LENS), ledMat));
+  })();
 
   /* ---------- černé stěny s textem: úvodní (sál 1) a sál 6 ---------- */
   var AUTHOR_PHOTO = 'obrazy/autorka.jpg', BANNER_IMG = 'obrazy/uvod-banner.jpg';
@@ -1123,6 +1246,27 @@
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize); resize();
+
+  /* odraz v leštěné podlaze: měkké světlé okolí (bílý strop a zdi, světlo od oken) – nic se nepočítá během chůze */
+  (function () {
+    try {
+      function face(kind) {
+        var cv = document.createElement('canvas'); cv.width = cv.height = 64;
+        var g = cv.getContext('2d'), gr;
+        if (kind === 'top') g.fillStyle = '#f2f2f0';
+        else if (kind === 'bottom') g.fillStyle = '#8c8c8a';
+        else {
+          gr = g.createLinearGradient(0, 0, 0, 64);
+          gr.addColorStop(0, '#eeeeec'); gr.addColorStop(0.42, '#ffffff'); gr.addColorStop(0.5, '#f4f4f2'); gr.addColorStop(0.52, '#9a9a98'); gr.addColorStop(1, '#8c8c8a');
+          g.fillStyle = gr;
+        }
+        g.fillRect(0, 0, 64, 64); return cv;
+      }
+      var env = new THREE.CubeTexture([face('side'), face('side'), face('top'), face('bottom'), face('side'), face('side')]);
+      env.encoding = THREE.sRGBEncoding; env.needsUpdate = true;
+      [floorMain, floorSide].forEach(function (m) { m.envMap = env; m.needsUpdate = true; });
+    } catch (e) {}
+  })();
 
   var last = performance.now();
   function frame(now) {
