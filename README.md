@@ -1,1 +1,1 @@
-# VR-gallery-DGa
+Galerie Dagmar Ševčíková
