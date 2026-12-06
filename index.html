@@ -24,16 +24,20 @@
   #card .dim { font-size: 14px; color: #444; margin-bottom: 8px; }
   #card p { margin: 0; font-size: 13px; line-height: 1.45; color: #555; }
   #card .x { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border: 0; background: transparent; font-size: 20px; cursor: pointer; color: #333; }
-  #joy { position: fixed; right: 16px; bottom: 76px; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); touch-action: none; }
+  #joy { position: fixed; right: 16px; bottom: 108px; width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); touch-action: none; }
   #knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: #17a2a2; box-shadow: 0 3px 10px rgba(0,0,0,.25); pointer-events: none; }
   #hint { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); background: rgba(20,20,20,.78); color: #fff; font-size: 13px; padding: 8px 14px; border-radius: 20px; text-align: center; max-width: calc(100% - 160px); transition: opacity .6s; pointer-events: none; }
   #err { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; font-size: 16px; background: #eee; }
-  #card .sold { display: none; margin: 0 0 8px; color: #9b1c1c; font-weight: 500; letter-spacing: .12em; font-size: 13px; }
+  #card .sold { display: none; width: 18px; height: 18px; border-radius: 50%; background: #d8161b; margin: 0 0 10px; }
   #flags { display: flex; gap: 8px; margin: 2px 0 10px; }
   #flags button { width: 44px; height: 32px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; overflow: hidden; opacity: .55; }
   #flags button.on { border-color: #17a2a2; opacity: 1; }
   #flags svg { width: 100%; height: 100%; display: block; }
   #card audio { width: 100%; margin-top: 10px; height: 36px; }
+  #mini { position: fixed; right: 16px; bottom: 12px; width: 112px; padding: 4px; box-sizing: border-box; border-radius: 10px; background: rgba(255,255,255,.72); box-shadow: 0 2px 8px rgba(0,0,0,.18); pointer-events: none; }
+  #mini canvas { width: 100%; display: block; }
+  #card { max-height: calc(100% - 160px); overflow-y: auto; }
+  #card p { white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -48,11 +52,13 @@
   <button class="x" id="cardx" aria-label="Zavřít">×</button>
   <h2 id="ct"></h2>
   <div class="dim" id="cd"></div>
-  <div class="sold" id="csold">PRODÁNO</div>
+  <div class="sold" id="csold" title="prodáno" aria-label="prodáno"></div>
   <div id="flags"><button data-l="cz" aria-label="Česky"><svg viewBox="0 0 30 20"><rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#d7141a"/><path d="M0 0L15 10 0 20z" fill="#11457e"/></svg></button><button data-l="en" aria-label="English"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.5"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.5"/></svg></button><button data-l="es" aria-label="Español"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/></svg></button><button data-l="ar" aria-label="العربية"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#1b6b3a"/><text x="15" y="15.5" font-size="14" text-anchor="middle" fill="#fff">ع</text></svg></button></div>
   <p id="cp"></p>
   <audio id="au" controls preload="none"></audio>
 </div>
+
+<div id="mini" aria-label="Půdorys galerie"><canvas id="mm" width="400" height="260"></canvas></div>
 
 <div id="hint">Táhni prstem = rozhlížení · klepni na podlahu = chůze · klepni na obraz = detail</div>
 
@@ -79,6 +85,7 @@
      at: poloha na stěně v metrech, w/h: rozměr obrazu v cm
      ------------------------------------------------------------------ */
   /* room = číslo sálu podle půdorysu (1–5), wall = N / S / E / W (světová strana stěny v sále), at = posun od středu stěny v metrech.
+     beside: 10412 = obraz se pověsí vedle obrazu s tímto číslem v odstupu 40 cm (sál, stěna i poloha se převezmou).
      Údaje: id = číslo obrazu na webu, s = věta ve 4 jazycích, audio = soubor s příběhem */
   var PAINTINGS = [
     { id: 10412, title: 'Otevřená dlaň', w: 100, h: 100, room: 1, wall: 'E', at: 0.0, sold: true, img: 'obrazy/otevrena-dlan.jpg', audio: '',
@@ -285,7 +292,7 @@
   }
   /* střešní okno jako světelná šachta: bílé stěny, modrá obloha, tenký tmavý rám, světelná skvrna na betonu */
   function skyLight(x, z, pw, pd) {
-    var SH = 1.5, ox = 0.8, oz = 1.0, wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    var SH = 2.5, ox = 0.8, oz = 1.0, wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
     box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z - pd / 2 - 0.05, z - pd / 2, H, H + SH, wm, false);
     box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z + pd / 2, z + pd / 2 + 0.05, H, H + SH, wm, false);
     box(x - pw / 2 - 0.05, x - pw / 2, z - pd / 2, z + pd / 2, H, H + SH, wm, false);
@@ -344,7 +351,7 @@
   var seatBlack = new THREE.MeshLambertMaterial({ color: 0x0b0b0c });
   var seatGrey = new THREE.MeshLambertMaterial({ color: 0x55575a });
   var rugMat = new THREE.MeshLambertMaterial({ color: 0xdcdcda });
-  var silver = new THREE.MeshPhongMaterial({ color: 0xe3e7ea, emissive: 0x4a4f55, specular: 0xffffff, shininess: 100 });
+  var silver = new THREE.MeshPhongMaterial({ color: 0x8e949b, emissive: 0x1d2126, specular: 0xdfe3e8, shininess: 110 });
   var glassMat = new THREE.MeshBasicMaterial({ color: 0x2c3338, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
   var WALK = [];
   function cyl(rt, rb, h, x, y, z, mat) {
@@ -430,7 +437,7 @@
     if (r.n === 4 || r.n === 5) rugSet(r.cx, r.cz, 2.1);
     if (r.n === 8) {
       rugSet(r.cx, r.cz, 2.8);
-      [-4.7, 4.7].forEach(function (dx) { furn(r.cx + dx - 0.75, r.cx + dx + 0.75, r.cz - 0.75, r.cz + 0.75, 2.0, black); });
+      [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.25, r.cx + dx + 1.25, r.cz - 1.25, r.cz + 1.25, 2.0, black); });
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
     /* černé kolejnice s bodovkami */
@@ -478,6 +485,7 @@
   function edgeMats(p) {
     var m = [], i;
     for (i = 0; i < 6; i++) m.push(new THREE.MeshBasicMaterial({ color: 0xeeebe4 }));
+    m[4].visible = false; m[5].visible = false;
     if (!p.img) return m;
     var im = new Image();
     im.onload = function () {
@@ -503,9 +511,30 @@
   function pick(r, a) { return a[Math.floor(r() * a.length)]; }
   function gauss(r) { return (r() + r() + r() + r() - 2) / 2; }
 
-  function photoTex(p) {
-    var t = new THREE.TextureLoader().load(p.img);
-    t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+  function photoTex(p) { return null; }
+  function lite(t) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 1; return t; }
+  function reportProblem(msg) {
+    var d = document.getElementById('prob');
+    if (!d) {
+      d = document.createElement('div'); d.id = 'prob';
+      d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff3cd;color:#664d03;padding:8px 14px;border-radius:10px;font:13px sans-serif;z-index:20;max-width:90%;text-align:center';
+      document.body.appendChild(d);
+    }
+    d.textContent = msg;
+    try { console.error(msg); } catch (e) {}
+  }
+  /* fotka obrazu: načte se, zmenší na nejvýš 1400 px a teprve potom se dá na plátno (do té doby je plátno světle šedé) */
+  function loadPhoto(p, mat) {
+    var im = new Image();
+    im.onload = function () {
+      var sc = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(im.naturalWidth * sc)); cv.height = Math.max(1, Math.round(im.naturalHeight * sc));
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; lite(t);
+      mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true;
+    };
+    im.onerror = function () { reportProblem('Obraz „' + p.title + '“ se nepodařilo načíst: ' + p.img); };
+    im.src = p.img;
   }
   function makeArt(p) {
     if (p.img) return photoTex(p);
@@ -569,9 +598,9 @@
   var labels = [];
   function pageUrl(p) { return 'https://www.dagmarsevcikova.cz/galerie/obraz/' + p.id + '/'; }
   function drawLabel(cv, p) {
-    var g = cv.getContext('2d'), W = cv.width;
+    var g = cv.getContext('2d'), W = cv.width, fs = 46, u, uf, ul = ['www.dagmarsevcikova.cz', 'www.dagmarsevcikova.com'], i;
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, cv.height);
-    var fs = 46; g.font = '500 ' + fs + 'px Jost, sans-serif';
+    g.font = '500 ' + fs + 'px Jost, sans-serif';
     while (g.measureText(p.title).width > W - 48 && fs > 24) { fs -= 2; g.font = '500 ' + fs + 'px Jost, sans-serif'; }
     g.fillStyle = '#1a1a1a'; g.fillText(p.title, 24, 66);
     g.fillStyle = '#555'; g.font = '400 34px Jost, sans-serif'; g.fillText(p.w + ' × ' + p.h + ' cm', 24, 116);
@@ -581,13 +610,16 @@
       g.fillStyle = '#111';
       for (r = 0; r < n; r++) for (k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(x0 + k * c, y0 + r * c, c + 0.6, c + 0.6);
     } catch (e) {}
-    g.fillStyle = '#777'; g.font = '400 24px Jost, sans-serif'; g.textAlign = 'center';
-    g.fillText('dagmarsevcikova.cz', W / 2, 490);
-    if (p.sold) { g.fillStyle = '#9b1c1c'; g.font = '500 52px Jost, sans-serif'; g.fillText('PRODÁNO', W / 2, 580); }
+    g.textAlign = 'center'; g.fillStyle = '#111';
+    for (i = 0; i < 2; i++) {
+      uf = 34; g.font = '500 ' + uf + 'px Jost, sans-serif';
+      while (g.measureText(ul[i]).width > W - 20 && uf > 18) { uf -= 1; g.font = '500 ' + uf + 'px Jost, sans-serif'; }
+      g.fillText(ul[i], W / 2, 520 + i * 52);
+    }
     g.textAlign = 'left';
   }
   function labelTexture(p) {
-    var cv = document.createElement('canvas'); cv.width = 400; cv.height = 620;
+    var cv = document.createElement('canvas'); cv.width = 400; cv.height = 700;
     drawLabel(cv, p);
     var t = tex(cv); labels.push({ cv: cv, p: p, t: t }); return t;
   }
@@ -597,6 +629,32 @@
 
   var clickables = floors.slice(), views = [];
 
+  /* beside: id obrazu → tento obraz se pověsí vedle něj v odstupu 40 cm (stejný sál a stěna) */
+  PAINTINGS.forEach(function (p) {
+    if (!p.beside) return;
+    var q = null; PAINTINGS.forEach(function (o) { if (o.id === p.beside) q = o; });
+    if (q) { p.room = q.room; p.wall = q.wall; p.at = q.at + q.w / 200 + 0.4 + p.w / 200; }
+  });
+  /* texty ke QR kódům ve 4 jazycích */
+  function qrInfo(title, what, pose) {
+    return { title: title, sub: 'QR kód', pose: pose, s: {
+      cz: 'Naskenujte QR kód telefonem a otevřete ' + what.cz + ' na webu dagmarsevcikova.cz.',
+      en: 'Scan the QR code with your phone to open ' + what.en + ' on dagmarsevcikova.cz.',
+      es: 'Escanee el código QR con su teléfono para abrir ' + what.es + ' en dagmarsevcikova.cz.',
+      ar: 'امسح رمز QR بهاتفك لفتح ' + what.ar + ' على موقع dagmarsevcikova.cz.' } };
+  }
+  var brassL = new THREE.MeshPhongMaterial({ color: 0x0b0b0d, emissive: 0x000000, specular: 0x555555, shininess: 40 });
+  var ledMat = new THREE.MeshBasicMaterial({ color: 0xfff4d8 });
+  function canvasTex(w, h, fn) { var cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d'), w, h); var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t; }
+  var washTex = canvasTex(8, 128, function (g, w, h) { var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,240,210,0.9)'); gr.addColorStop(0.6, 'rgba(255,240,210,0.15)'); gr.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  var lampGlowTex = canvasTex(128, 128, function (g, w, h) { var gr = g.createRadialGradient(w / 2, h * 0.35, 0, w / 2, h * 0.35, w * 0.55); gr.addColorStop(0, 'rgba(255,238,200,0.85)'); gr.addColorStop(1, 'rgba(255,238,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  function shadowTex(w, h) {
+    var k = 300, W2 = Math.round((w + 0.5) * k), H2 = Math.round((h + 0.5) * k);
+    return canvasTex(W2, H2, function (g) {
+      try { g.filter = 'blur(' + Math.round(0.035 * k) + 'px)'; } catch (e) {}
+      g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0.25 * k, 0.25 * k + 0.03 * k, w * k, h * k);
+    });
+  }
   PAINTINGS.forEach(function (p, i) {
     var wl = wallInfo(p), w = p.w / 100, h = p.h / 100, base = 0;
     var gx = wl.gx, gz = wl.gz;
@@ -604,71 +662,182 @@
     grp.position.set(gx, base + ART_Y, gz);
     grp.rotation.y = Math.atan2(wl.nx, wl.nz);
 
-    var glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.7, h + 1.7),
-      new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false }));
-    glow.position.z = 0.004; grp.add(glow);
+    /* měkký stín plátna na zdi (světlo svítí shora) */
+    var shd = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, h + 0.5), new THREE.MeshBasicMaterial({ map: shadowTex(w, h), transparent: true, opacity: 0.5, depthWrite: false }));
+    shd.position.set(0.01, -0.02, 0.004); grp.add(shd);
+    /* světlo nad obrazem na zdi */
+    var wglow = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(w, 0.8) * 1.1, 0.9), new THREE.MeshBasicMaterial({ map: lampGlowTex, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+    wglow.position.set(0, h / 2 + 0.2, 0.005); grp.add(wglow);
     var frame = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), edgeMats(p));
     frame.position.z = 0.022; grp.add(frame);
-    var art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: makeArt(p) }));
+    var artMat = new THREE.MeshBasicMaterial({ color: p.img ? 0xe6e6e6 : 0xffffff, map: p.img ? null : makeArt(p), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    if (p.img) loadPhoto(p, artMat);
+    var art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), artMat);
     art.position.z = 0.0435; art.userData.pi = i; grp.add(art); clickables.push(art);
 
-    var ll = Math.min(1.0, Math.max(0.5, w * 0.55)), ly = h / 2 + 0.11;
-    var tube = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, ll, 18), silver);
+    /* světlo z lampy dopadá na horní část obrazu */
+    var wash = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: washTex, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
+    wash.position.z = 0.0447; grp.add(wash);
+    /* nástěnné galerijní svítidlo (mosaz, oblouk, LED trubice) podle fotky */
+    var ll = Math.min(0.95, Math.max(0.5, w * 0.6)), ly = h / 2 + 0.12;
+    var tube = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, ll, 20), brassL);
     tube.rotation.z = Math.PI / 2; tube.position.set(0, ly, 0.2); grp.add(tube);
     [-1, 1].forEach(function (sd) {
-      var ec = new THREE.Mesh(new THREE.SphereGeometry(0.031, 12, 8), silver); ec.position.set(sd * ll / 2, ly, 0.2); grp.add(ec);
+      var led = new THREE.Mesh(new THREE.BoxGeometry(ll * 0.36, 0.006, 0.03), ledMat);
+      led.position.set(sd * ll * 0.28, ly - 0.019, 0.2); grp.add(led);
+      var cap = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), brassL); cap.position.set(sd * ll / 2, ly, 0.2); grp.add(cap);
     });
-    var lplate = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 20), silver);
-    lplate.rotation.x = Math.PI / 2; lplate.position.set(0, ly + 0.05, 0.01); grp.add(lplate);
-    var larm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 10), silver);
-    larm1.rotation.x = Math.PI / 2; larm1.position.set(0, ly + 0.05, 0.11); grp.add(larm1);
-    var larm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 10), silver);
-    larm2.position.set(0, ly + 0.03, 0.2); grp.add(larm2);
+    var lbox = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.085), brassL);
+    lbox.position.set(0, ly - 0.03, 0.045); grp.add(lbox);
+    var arch = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.005, 8, 24, Math.PI), brassL);
+    arch.rotation.y = Math.PI / 2; arch.position.set(0, ly + 0.005, 0.105); grp.add(arch);
 
-    var lab = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.465), new THREE.MeshBasicMaterial({ map: labelTexture(p) }));
-    lab.position.set(w / 2 + 0.27, -h / 2 + 0.30, 0.006); grp.add(lab);
+    var lab = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.525), new THREE.MeshBasicMaterial({ map: labelTexture(p) }));
+    lab.position.set(w / 2 + 0.20, -h / 2 + 0.34, 0.006); grp.add(lab);
+    var lx = w / 2 + 0.20, lpx = gx + lx * wl.nz, lpz = gz - lx * wl.nx;
+    lab.userData.info = qrInfo(p.title + ' – QR kód', { cz: 'stránku obrazu „' + p.title + '“', en: 'the page of the painting “' + p.title + '”', es: 'la página de la obra «' + p.title + '»', ar: 'صفحة اللوحة «' + p.title + '»' },
+      { x: lpx + wl.nx * 1.25, z: lpz + wl.nz * 1.25, yaw: Math.atan2(wl.nx, wl.nz) });
+    clickables.push(lab);
+    if (p.sold) {
+      var dot = new THREE.Mesh(new THREE.CircleGeometry(0.045, 32), new THREE.MeshBasicMaterial({ color: 0xd8161b }));
+      dot.position.set(w / 2 + 0.20, -h / 2 + 0.69, 0.006); grp.add(dot);
+    }
 
     scene.add(grp);
     views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
   });
 
-  /* ---------- úvodní stěna: místo pro portrét a podpis ---------- */
-  var intro = new THREE.Group();
-  intro.position.set(roomByN(1).cx, 0, roomByN(1).z + D);
-  intro.rotation.y = Math.PI;
+  /* ---------- černé stěny s textem: úvodní (sál 1) a sál 6 ---------- */
+  var AUTHOR_PHOTO = 'obrazy/autorka.jpg', BANNER_IMG = 'obrazy/uvod-banner.jpg';
+  var INSTAGRAM_URL = '';   /* sem přijde odkaz na Instagram – pak se vedle prvního QR kódu objeví druhý */
+  var INTRO_LINES = [
+    ['Vítejte na mé výstavě. Jmenuji se Dagmar Ševčíková a zvu vás do prostoru,', 'kde se abstraktní umění potkává s trojrozměrnou strukturou a vyprávěním.'],
+    ['Když maluji, mám pocit, jako bych psala knihu. Místo písmen používám akryl,', 'olejové barvy a prostorové 3D prvky, které společně vytvářejí vrstvy,', 'hloubku a jedinečnou atmosféru. Experimentuji s materiály,', 'abych dala konkrétní podobu pocitům a myšlenkám, pro které slova nestačí.'],
+    ['Mé obrazy nemají jediný správný výklad. Každý z nich je otevřenou pozvánkou.', 'Místem, kde se můj původní záměr propojuje s vaším vlastním světem,', 'vzpomínkami a představivostí.'],
+    ['Dokončením obrazu jeho cesta nekončí; teprve setkáním s divákem získává nový rozměr.', 'Přeji vám, abyste si z dnešní výstavy odnesli nejen vizuální dojem,', 'ale především vlastní, nezapomenutelný zážitek.']
+  ];
+  var INFO_INTRO = { title: 'Vítejte na výstavě!', sub: 'Dagmar Ševčíková', s: {
+    cz: 'Vítejte na výstavě!\n\nVítejte na mé výstavě. Jmenuji se Dagmar Ševčíková a zvu vás do prostoru, kde se abstraktní umění potkává s trojrozměrnou strukturou a vyprávěním.\n\nKdyž maluji, mám pocit, jako bych psala knihu. Místo písmen používám akryl, olejové barvy a prostorové 3D prvky, které společně vytvářejí vrstvy, hloubku a jedinečnou atmosféru. Experimentuji s materiály, abych dala konkrétní podobu pocitům a myšlenkám, pro které slova nestačí.\n\nMé obrazy nemají jediný správný výklad. Každý z nich je otevřenou pozvánkou. Místem, kde se můj původní záměr propojuje s vaším vlastním světem, vzpomínkami a představivostí.\n\nDokončením obrazu jeho cesta nekončí; teprve setkáním s divákem získává nový rozměr. Přeji vám, abyste si z dnešní výstavy odnesli nejen vizuální dojem, ale především vlastní, nezapomenutelný zážitek.\n\nDěkuji za vaši pozornost!',
+    en: 'Welcome to the exhibition!\n\nWelcome to my exhibition. My name is Dagmar Ševčíková and I invite you into a space where abstract art meets three-dimensional structure and storytelling.\n\nWhen I paint, I feel as if I were writing a book. Instead of letters I use acrylic, oil paints and three-dimensional elements that together create layers, depth and a unique atmosphere. I experiment with materials to give concrete form to feelings and thoughts for which words are not enough.\n\nMy paintings do not have a single correct interpretation. Each of them is an open invitation. A place where my original intention connects with your own world, memories and imagination.\n\nThe journey of a painting does not end when it is finished; it gains a new dimension only through meeting the viewer. I wish you to take away from today\'s exhibition not only a visual impression, but above all your own unforgettable experience.\n\nThank you for your attention!',
+    es: '¡Bienvenidos a la exposición!\n\nBienvenidos a mi exposición. Me llamo Dagmar Ševčíková y les invito a un espacio donde el arte abstracto se encuentra con la estructura tridimensional y la narración.\n\nCuando pinto, siento como si escribiera un libro. En lugar de letras utilizo acrílico, óleo y elementos tridimensionales que juntos crean capas, profundidad y una atmósfera única. Experimento con los materiales para dar forma concreta a sentimientos y pensamientos para los que las palabras no bastan.\n\nMis cuadros no tienen una única interpretación correcta. Cada uno de ellos es una invitación abierta. Un lugar donde mi intención original se une a su propio mundo, a sus recuerdos y a su imaginación.\n\nEl camino de un cuadro no termina al acabarlo; solo al encontrarse con el espectador adquiere una nueva dimensión. Les deseo que de la exposición de hoy se lleven no solo una impresión visual, sino sobre todo una experiencia propia e inolvidable.\n\n¡Gracias por su atención!',
+    ar: 'مرحبًا بكم في المعرض!\n\nمرحبًا بكم في معرضي. اسمي داغمار شيفتشيكوفا، وأدعوكم إلى فضاء يلتقي فيه الفن التجريدي بالبنية ثلاثية الأبعاد وبالسرد القصصي.\n\nعندما أرسم أشعر كأنني أكتب كتابًا. وبدلًا من الحروف أستخدم الأكريليك والألوان الزيتية وعناصر ثلاثية الأبعاد تصنع معًا طبقات وعمقًا وأجواءً فريدة. أجرّب المواد لأمنح شكلًا ملموسًا لمشاعر وأفكار لا تكفيها الكلمات.\n\nلا تحمل لوحاتي تفسيرًا واحدًا صحيحًا. كل لوحة دعوة مفتوحة، مكانٌ يلتقي فيه قصدي الأصلي بعالمكم الخاص وذكرياتكم وخيالكم.\n\nلا تنتهي رحلة اللوحة بإتمامها؛ فهي لا تكتسب بُعدًا جديدًا إلا عندما تلتقي بالمشاهد. أتمنى لكم أن تخرجوا من معرض اليوم لا بانطباع بصري فحسب، بل بتجربة خاصة لا تُنسى.\n\nشكرًا لاهتمامكم!' } };
+  var INFO_ROOM6 = { title: 'Dagmar Ševčíková – The Art Gallery', sub: 'www.dagmarsevcikova.cz · www.dagmarsevcikova.com', s: {
+    cz: 'Vítejte v galerii Dagmar Ševčíkové.\n\nWeb: www.dagmarsevcikova.cz\nMezinárodní web (EN/ES): www.dagmarsevcikova.com',
+    en: 'Welcome to the gallery of Dagmar Ševčíková.\n\nWebsite: www.dagmarsevcikova.cz\nInternational website (EN/ES): www.dagmarsevcikova.com',
+    es: 'Bienvenidos a la galería de Dagmar Ševčíková.\n\nSitio web: www.dagmarsevcikova.cz\nSitio internacional (EN/ES): www.dagmarsevcikova.com',
+    ar: 'مرحبًا بكم في معرض داغمار شيفتشيكوفا.\n\nالموقع: www.dagmarsevcikova.cz\nالموقع الدولي (EN/ES): www.dagmarsevcikova.com' } };
+  function drawQR(g, text, x, y, size) {
+    try {
+      var q = qrcode(0, 'M'); q.addData(text); q.make();
+      var n = q.getModuleCount(), c = size / n, r, k, pad = size * 0.1;
+      g.fillStyle = '#ffffff'; g.fillRect(x - pad, y - pad, size + pad * 2, size + pad * 2); g.fillStyle = '#000000';
+      for (r = 0; r < n; r++) for (k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(x + k * c, y + r * c, c + 0.6, c + 0.6);
+    } catch (e) {}
+  }
+  /* neviditelná klikací plocha na stěně (parent = skupina stěny, souřadnice z návrhu přepočtené do metrů) */
+  function hotspot(parent, lx, ly, w, h, info) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    m.position.set(lx, ly, 0.008); m.userData.info = info; parent.add(m); clickables.push(m); return m;
+  }
+  /* úvodní stěna sálu 1: návrh podle vzoru autorky (fotka, text, podpis, QR kódy) */
   (function () {
-    var bg = new THREE.Mesh(new THREE.PlaneGeometry(roomByN(1).w, H), new THREE.MeshBasicMaterial({ color: 0x0b0b0d }));
-    bg.position.set(0, H / 2, 0.004); bg.userData.about = true; intro.add(bg); clickables.push(bg);
-    var edge = new THREE.Mesh(new THREE.BoxGeometry(roomByN(1).w, 0.03, 0.02), brass);
-    edge.position.set(0, H - 0.03, 0.012); intro.add(edge);
-
-    var cv = document.createElement('canvas'); cv.width = 400; cv.height = 560;
-    var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 400, 560);
-    gr.addColorStop(0, '#8d8a84'); gr.addColorStop(1, '#4d4a46');
-    g.fillStyle = gr; g.fillRect(0, 0, 400, 560);
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '400 30px Jost, sans-serif'; g.textAlign = 'center';
-    g.fillText('místo pro', 200, 270); g.fillText('portrét autorky', 200, 312);
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.82), new THREE.MeshBasicMaterial({ map: tex(cv) }));
-    m.position.set(0, 1.5, 0.008); m.userData.about = true; intro.add(m); clickables.push(m);
-
-    var sc = document.createElement('canvas'); sc.width = 1024; sc.height = 256;
-    var stx = new THREE.CanvasTexture(sc); stx.encoding = THREE.sRGBEncoding;
-    function sign() {
-      var s = sc.getContext('2d');
-      s.clearRect(0, 0, 1024, 256);
-      s.fillStyle = '#ffffff'; s.textAlign = 'center'; s.textBaseline = 'middle';
-      s.font = '120px "Great Vibes", "Brush Script MT", cursive';
-      s.fillText('Dagmar Ševčíková', 512, 128);
-      stx.needsUpdate = true;
+    var r1 = roomByN(1), WW = r1.w, Wc = 2048, Hc = 768, s = (Hc * 0.8667) / 544, x0 = (Wc - 774 * s) / 2, y0 = (Hc - 544 * s) / 2;
+    var intro = new THREE.Group(); intro.position.set(r1.cx, 0, r1.z + D); intro.rotation.y = Math.PI; scene.add(intro);
+    var cv = document.createElement('canvas'); cv.width = Wc; cv.height = Hc;
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(WW, H), new THREE.MeshBasicMaterial({ map: lite(tex(cv)) }));
+    mesh.position.set(0, H / 2, 0.004); intro.add(mesh);
+    var ph = null;
+    function draw() {
+      var g = cv.getContext('2d'), i, k, y;
+      g.fillStyle = '#000000'; g.fillRect(0, 0, Wc, Hc);
+      if (ph) g.drawImage(ph, x0 + 89 * s, y0 + 72 * s, 170 * s, 265 * s);
+      else { g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(x0 + 89 * s, y0 + 72 * s, 170 * s, 265 * s); }
+      g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.font = (40 * s) + 'px "Great Vibes", "Brush Script MT", cursive';
+      g.fillText('Dagmar Ševčíková', x0 + 67 * s, y0 + 392 * s);
+      g.textAlign = 'center'; g.font = '600 ' + (15 * s) + 'px Jost, sans-serif';
+      g.fillText('Vítejte na výstavě!', x0 + 514 * s, y0 + 86 * s);
+      g.font = '400 ' + (11.2 * s) + 'px Jost, sans-serif'; g.fillStyle = '#f4f4f4'; y = 118;
+      for (i = 0; i < INTRO_LINES.length; i++) { for (k = 0; k < INTRO_LINES[i].length; k++) { g.fillText(INTRO_LINES[i][k], x0 + 514 * s, y0 + y * s); y += 14.7; } y += 12; }
+      g.fillStyle = '#ffffff'; g.font = '600 ' + (13 * s) + 'px Jost, sans-serif'; g.fillText('Děkuji za vaši pozornost!', x0 + 514 * s, y0 + 360 * s);
+      drawQR(g, 'https://www.dagmarsevcikova.cz/galerie/', x0 + 594 * s, y0 + 437 * s, 53 * s);
+      if (INSTAGRAM_URL) drawQR(g, INSTAGRAM_URL, x0 + 666 * s, y0 + 437 * s, 53 * s);
+      g.textAlign = 'left'; mesh.material.map.needsUpdate = true;
     }
-    sign();
-    if (document.fonts && document.fonts.load) {
-      document.fonts.load('120px "Great Vibes"').then(sign, function () {});
-    }
-    var sm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: stx, transparent: true }));
-    sm.position.set(0, 0.38, 0.008); intro.add(sm);
+    draw();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    if (AUTHOR_PHOTO) { ph = new Image(); ph.onload = draw; ph.src = AUTHOR_PHOTO; }
+    function fx(v) { return ((x0 + v * s) / Wc - 0.5) * WW; }
+    function fy(v) { return H * (1 - (y0 + v * s) / Hc); }
+    var wallZ0 = r1.z + D;
+    INFO_INTRO.pose = { x: r1.cx, z: wallZ0 - 3.2, yaw: Math.PI };
+    hotspot(intro, fx(525), fy(217), 440 * s * WW / Wc, 295 * s * H / Hc, INFO_INTRO);
+    var qi = qrInfo('QR kód – galerie obrazů', { cz: 'galerii obrazů', en: 'the painting gallery', es: 'la galería de obras', ar: 'معرض اللوحات' },
+      { x: r1.cx - fx(620.5), z: wallZ0 - 1.3, yaw: Math.PI });
+    hotspot(intro, fx(620.5), fy(463.5), 70 * s * WW / Wc, 70 * s * H / Hc, qi);
+    if (INSTAGRAM_URL) hotspot(intro, fx(692.5), fy(463.5), 70 * s * WW / Wc, 70 * s * H / Hc,
+      qrInfo('QR kód – Instagram', { cz: 'profil na Instagramu', en: 'the Instagram profile', es: 'el perfil de Instagram', ar: 'حساب إنستغرام' }, { x: r1.cx - fx(692.5), z: wallZ0 - 1.3, yaw: Math.PI }));
   })();
-  scene.add(intro);
+
+  /* sál 6: černá stěna u sálu 4 – uvítací obrázek a adresy webu */
+  (function () {
+    var r6 = roomByN(6); if (!r6) return;
+    var pp = findPass(4, 6, r6.z, r6.z + r6.d), pc = pp ? pp.c : 4.05, hd = DOOR / 2, z0 = r6.z, z1 = r6.z + r6.d;
+    var xw = r6.x + r6.w - 0.102, bm = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    function seg(za, zb, y0, y1, mat) {
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(zb - za, y1 - y0), mat);
+      m.rotation.y = -Math.PI / 2; m.position.set(xw, (y0 + y1) / 2, (za + zb) / 2); scene.add(m); return m;
+    }
+    seg(pc + hd, z1, 0, H, bm); seg(pc - hd, pc + hd, DOORH, H, bm);
+    var segW = pc - hd - z0, Wc = 2048, Hc = Math.round(Wc * H / segW), s = (Hc * 0.8667) / 544, x0 = (Wc - 773 * s) / 2, y0 = (Hc - 544 * s) / 2;
+    var cv = document.createElement('canvas'); cv.width = Wc; cv.height = Hc;
+    var grp6 = new THREE.Group(); grp6.position.set(xw - 0.003, 0, (z0 + pc - hd) / 2); grp6.rotation.y = -Math.PI / 2; scene.add(grp6);
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(segW, H), new THREE.MeshBasicMaterial({ map: lite(tex(cv)) }));
+    mesh.position.set(0, H / 2, 0); grp6.add(mesh);
+    var bi = null;
+    function draw() {
+      var g = cv.getContext('2d');
+      g.fillStyle = '#000000'; g.fillRect(0, 0, Wc, Hc);
+      if (bi) g.drawImage(bi, x0 + 43 * s, y0 + 55 * s, 687 * s, 356 * s);
+      else { g.fillStyle = '#ffffff'; g.fillRect(x0 + 43 * s, y0 + 55 * s, 687 * s, 356 * s); }
+      g.fillStyle = '#ffffff'; g.font = '400 ' + (16 * s) + 'px Jost, sans-serif'; g.textAlign = 'left';
+      g.fillText('www.dagmarsevcikova.cz', x0 + 44 * s, y0 + 476 * s);
+      g.textAlign = 'right'; g.fillText('www.dagmarsevcikova.com', x0 + 730 * s, y0 + 476 * s); g.textAlign = 'left';
+      mesh.material.map.needsUpdate = true;
+    }
+    draw();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    if (BANNER_IMG) { bi = new Image(); bi.onload = draw; bi.src = BANNER_IMG; }
+    var zc = (z0 + pc - hd) / 2, mpp = segW / Wc;
+    INFO_ROOM6.pose = { x: xw - 3.2, z: zc, yaw: -Math.PI / 2 };
+    hotspot(grp6, ((x0 + 386.5 * s) - Wc / 2) * mpp, H * (1 - (y0 + 270 * s) / Hc), 730 * s * mpp, 480 * s * H / Hc, INFO_ROOM6);
+  })();
+
+  /* ---------- plánek: kde se divák právě nachází ---------- */
+  var mm = document.getElementById('mm'), mg = mm.getContext('2d');
+  function drawMini() {
+    var MINX = -27, MAXX = 27, MINZ = -17.5, MAXZ = 17.5, Wc = mm.width, Hc = mm.height;
+    var sc = Math.min((Wc - 16) / (MAXX - MINX), (Hc - 16) / (MAXZ - MINZ)), ox = (Wc - (MAXX - MINX) * sc) / 2, oz = (Hc - (MAXZ - MINZ) * sc) / 2;
+    function X(x) { return ox + (x - MINX) * sc; }
+    function Z(z) { return oz + (z - MINZ) * sc; }
+    mg.clearRect(0, 0, Wc, Hc);
+    ROOMS.forEach(function (r) {
+      mg.fillStyle = r.n <= 3 ? '#ffffff' : '#f1f1ef'; mg.fillRect(X(r.x), Z(r.z), r.w * sc, r.d * sc);
+      mg.strokeStyle = r.n <= 3 ? '#1fa05a' : '#33363a'; mg.lineWidth = r.n <= 3 ? 4 : 2.5; mg.strokeRect(X(r.x), Z(r.z), r.w * sc, r.d * sc);
+      mg.fillStyle = '#8a8d91'; mg.font = '500 26px Jost, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+      mg.fillText(String(r.n), X(r.cx), Z(r.cz) - (r.n === 8 || r.n === 9 ? 0 : 0));
+    });
+    mg.strokeStyle = '#f1f1ef'; mg.lineWidth = 6;
+    PASS.forEach(function (p) {
+      mg.beginPath();
+      if (p.ax === 'z') { mg.moveTo(X(p.c - DOOR / 2), Z(p.k)); mg.lineTo(X(p.c + DOOR / 2), Z(p.k)); }
+      else { mg.moveTo(X(p.k), Z(p.c - DOOR / 2)); mg.lineTo(X(p.k), Z(p.c + DOOR / 2)); }
+      mg.stroke();
+    });
+    var vx = X(st.x), vz = Z(st.z), a = Math.atan2(-Math.cos(st.yaw), -Math.sin(st.yaw));
+    mg.fillStyle = 'rgba(23,162,162,.35)'; mg.beginPath(); mg.moveTo(vx, vz); mg.arc(vx, vz, 80, a - 0.62, a + 0.62); mg.closePath(); mg.fill();
+    mg.fillStyle = '#d8161b'; mg.beginPath(); mg.arc(vx, vz, 16, 0, Math.PI * 2); mg.fill();
+    mg.strokeStyle = '#ffffff'; mg.lineWidth = 3; mg.stroke();
+  }
 
   /* ---------- značka kroku ---------- */
   var marker = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.25, 40),
@@ -799,7 +968,7 @@
   function showPainting(p) {
     curP = p;
     document.getElementById('ct').textContent = p.title;
-    document.getElementById('cd').textContent = p.w + ' × ' + p.h + ' cm';
+    document.getElementById('cd').textContent = p.w ? p.w + ' × ' + p.h + ' cm' : (p.sub || '');
     document.getElementById('csold').style.display = p.sold ? 'block' : 'none';
     flagsEl.style.display = 'flex'; setLang('cz');
     au.pause();
@@ -869,7 +1038,7 @@
       }
     } else if (!ptr && ev.pointerType === 'mouse') {
       var h = hit(ev);
-      canvas.classList.toggle('point', !!(h && (h.object.userData.pi !== undefined || h.object.userData.about || h.object.userData.stair)));
+      canvas.classList.toggle('point', !!(h && (h.object.userData.pi !== undefined || h.object.userData.info || h.object.userData.stair)));
     }
   });
   function up(ev) {
@@ -880,7 +1049,7 @@
     var u = h.object.userData;
     if (u.block) return;
     if (u.pi !== undefined) { if (playing) setPlaying(false); focus(u.pi); return; }
-    if (u.about) { showCard('Úvodní stěna', 'portrét a podpis', 'Sem přijde fotka autorky a krátký text o ní.'); return; }
+    if (u.info) { if (playing) setPlaying(false); showPainting(u.info); if (u.info.pose) go(u.info.pose, null); hideHint(); return; }
     if (playing) setPlaying(false);
     hideCard(); hideHint();
     var p = legal(u.lv, h.point.x, h.point.z);
@@ -971,9 +1140,11 @@
     st.y += (ty - st.y) * (1 - Math.exp(-dt * 14));
     camera.position.set(st.x, st.y, st.z);
     camera.rotation.set(st.pitch, st.yaw, 0);
+    drawMini();
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); reportProblem('Grafika prohlížeče se zastavila (málo paměti). Obnovte stránku klávesou F5.'); });
   requestAnimationFrame(frame);
 })();
 </script>

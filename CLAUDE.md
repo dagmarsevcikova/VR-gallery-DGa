@@ -1,0 +1,51 @@
+# VR galerie – Dagmar Ševčíková
+
+## Kdo je uživatelka a jak s ní mluvit
+- Dagmar (Dáša) Ševčíková, malířka z Brna. NENÍ technik. Píše česky.
+- Odpovídej česky, krátce, jednoduše. Žargon vysvětli jednou větou.
+- Vždy jen JEDEN krok najednou. Když si nejsi jistý, požádej o screenshot, nehádej.
+- Nikdy nežádej hesla ani kódy.
+- Když navrhne horší řešení, slušně to řekni a nabídni lepší.
+- Vše musí zůstat zdarma (0 Kč).
+- Starý web dagmarsevcikova.cz / .com (PHP, autor bratr Ládík) se NIKDY nemění. Web jen odkazuje na galerii.
+
+## Co je v repozitáři
+- `index.html` – celá galerie v jednom souboru (three.js r128, qrcode-generator 1.4.4, písma Jost + Great Vibes).
+- `obrazy/` – fotky obrazů (`otevrena-dlan.jpg`, `liberte.jpg`, `momentum.jpg`, `radost.jpg`, `usvit.jpg`), `autorka.jpg`, `uvod-banner.jpg`.
+- `CLAUDE.md` – tento soubor.
+
+## Nasazení
+- Cloudflare Workers (statický web) sleduje větev `main` a po každé změně sám nasadí.
+- Adresa: https://vr---gallery.dagmarsevcikova-dga.workers.dev
+- Změny dělej na větvi a otevři pull request. Do `main` je vloží (Merge) jen Dáša.
+- Po změně vždy řekni, že má stisknout Merge a počkat cca 1 minutu na nasazení.
+
+## Konstanty a rozložení
+- D=11 (hloubka sálů), H=3.0 (výška zdí), DOOR=2.5 (šířka průchodu), DOORH=2.4, ART_Y=1.45 (střed obrazů), SH=2.5 (zdi se světlíky), EYE=1.6, M=0.45.
+- Mřížka: XE=[-26,-15,-4,4,15,26], ZE=[-16.5,-5.5,5.5,16.5].
+- Sály: 3 sever, 2 střed, 1 jih (šířka 8 m); 4 a 5 vlevo/vpravo (11x11); 6 a 7 dál vlevo/vpravo (skryté, připravené); 8 nad 6+4, 9 pod (22x11).
+- Pole `ROOMS_ALL` (c0,c1,r0,r1,side,hidden) a `PASS_ALL` (průchody 250 cm, sklo jen mezi 1–2–3).
+
+## Pole PAINTINGS
+Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio, s{cz,en,es,ar}`, volitelně `beside:ID` (mezera 40 cm).
+
+## Pravidla vzhledu
+- Obrazy jsou 3D, bez rámu, boky z okrajových pixelů fotky.
+- Jen červená tečka „prodáno“. Žádná cena, žádné „rezervováno“.
+- Fotka obrazu musí být čistý obraz (bez zdi a rámu).
+- Lampy nad obrazy jsou černé.
+- Rozměry a fotky se berou z webu dagmarsevcikova.cz (Claude na web nemá přístup; Dáša pošle uložené HTML a fotku).
+
+## Jak přidat obraz
+1. Fotku (~1600 px na delší straně) dej do `obrazy/`, název bez diakritiky a mezer.
+2. Přidej řádek do `PAINTINGS` (rozměry v cm z webu).
+3. Ověř: vyjmi `<script>` a spusť `node --check`.
+4. Otevři pull request a řekni Dáše, ať dá Merge.
+
+## Otevřené body
+- Obrazy se Dáše v prohlížeči zobrazují černé – potřeba screenshot, prohlížeč, žlutý banner s textem.
+- Chybí věty (4 jazyky) a audio k obrazům.
+- Překlady en/es/ar jsou strojové, potřebují kontrolu rodilým mluvčím.
+- `INSTAGRAM_URL` je prázdná.
+- Chybí fotka autorky v plné velikosti a bílé logo (PNG s průhledností).
+- Zbývá ~70 obrazů k přidání.
