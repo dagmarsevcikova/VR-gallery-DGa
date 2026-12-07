@@ -12,7 +12,7 @@
 ## Co je v repozitáři
 - Repozitář: `dagmarsevcikova/VR-gallery-DGa` (GitHub).
 - `index.html` – celá galerie v jednom souboru (three.js r128, qrcode-generator 1.4.4, písma Jost + Great Vibes).
-- `obrazy/` – fotky obrazů (`otevrena-dlan.jpg`, `liberte.jpg`, `momentum.jpg`, `radost.jpg`, `usvit.jpg`), `autorka.jpg` (fotka na úvodu), `podpis.png` (ručně psaný podpis na úvodu), `logo-bile.png` (bílé logo DGA v sále 6), `uvod-banner.jpg` (sál 3).
+- `obrazy/` – fotky obrazů (`otevrena-dlan.jpg`, `liberte.jpg`, `momentum.jpg`, `radost.jpg`, `usvit.jpg`, `vasen.jpg`), motýli mimo plátno (`usvit-motyli.png`, `radost-motyli.png`, `vasen-motyli.png`, pole `fly`, kreslí se před obrazem), `autorka.jpg` (fotka na úvodu), `podpis.png` (ručně psaný podpis na úvodu), `logo-bile.png` (bílé logo DGA v sále 6), `uvod-banner.jpg` (sál 3).
 - `CLAUDE.md` – tento soubor.
 
 ## Nasazení
@@ -37,6 +37,8 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 - Jen červená tečka „prodáno“. Žádná cena, žádné „rezervováno“.
 - Fotka obrazu musí být čistý obraz (bez zdi a rámu).
 - Lampy nad obrazy jsou černé.
+- Štítek s názvem a QR kódem je vpravo od obrazu, jeho spodní hrana je v jedné linii se spodní hranou obrazu.
+- Motýli mimo plátno jsou vždy vpředu, před obrazem i před štítkem s QR kódem.
 - Rozměry a fotky se berou z webu dagmarsevcikova.cz (Claude na web nemá přístup; Dáša pošle uložené HTML a fotku).
 
 ## Jak přidat obraz
