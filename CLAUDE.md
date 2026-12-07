@@ -37,6 +37,8 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 - Jen červená tečka „prodáno“. Žádná cena, žádné „rezervováno“.
 - Fotka obrazu musí být čistý obraz (bez zdi a rámu).
 - Lampy nad obrazy jsou černé.
+- Štítek s názvem a QR kódem je vpravo od obrazu, jeho spodní hrana je v jedné linii se spodní hranou obrazu.
+- Motýli mimo plátno jsou vždy vpředu, před obrazem i před štítkem s QR kódem.
 - Rozměry a fotky se berou z webu dagmarsevcikova.cz (Claude na web nemá přístup; Dáša pošle uložené HTML a fotku).
 
 ## Jak přidat obraz
