@@ -98,7 +98,8 @@
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10408, title: 'Momentum', w: 160, h: 100, room: 2, wall: 'E', at: -1.6, sold: false, spain: true, img: 'obrazy/momentum.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10403, title: 'Úsvit', w: 110, h: 110, room: 2, wall: 'E', at: 0.75, sold: false, img: 'obrazy/usvit.jpg', audio: '',
+    { id: 10403, title: 'Úsvit', w: 110, h: 110, room: 3, wall: 'E', at: -1.8, sold: false, img: 'obrazy/usvit.jpg', audio: '',
+      fly: { img: 'obrazy/usvit-motyli.png', x: 3.2, y: 14.5, w: 132.7, h: 99.7 },
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10402, title: 'Radost', w: 110, h: 110, beside: 10403, series: true, sold: false, img: 'obrazy/radost.jpg', audio: '',
       fly: { img: 'obrazy/radost-motyli.png', x: 32.7, y: 62.9, w: 50.1, h: 23.5 },
@@ -713,21 +714,23 @@
     arch.rotation.y = Math.PI / 2; arch.position.set(0, ly + 0.005, 0.105); grp.add(arch);
 
     var lab = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.525), new THREE.MeshBasicMaterial({ map: labelTexture(p) }));
-    lab.position.set(w / 2 + 0.20, -h / 2 + 0.34, 0.006); grp.add(lab);
-    var lx = w / 2 + 0.20, lpx = gx + lx * wl.nz, lpz = gz - lx * wl.nx;
+    /* štítek s QR kódem: když motýli přesahují vpravo přes okraj, posune se dál, aby je nezakryl */
+    var lx = w / 2 + 0.20 + (p.fly ? Math.max(0, (p.fly.x + p.fly.w / 2) / 100 - w / 2) : 0);
+    lab.position.set(lx, -h / 2 + 0.34, 0.006); grp.add(lab);
+    var lpx = gx + lx * wl.nz, lpz = gz - lx * wl.nx;
     lab.userData.info = qrInfo(p.title + ' – QR kód', { cz: 'stránku obrazu „' + p.title + '“', en: 'the page of the painting “' + p.title + '”', es: 'la página de la obra «' + p.title + '»', ar: 'صفحة اللوحة «' + p.title + '»' },
       { x: lpx + wl.nx * 1.25, z: lpz + wl.nz * 1.25, yaw: Math.atan2(wl.nx, wl.nz) });
     clickables.push(lab);
     if (p.sold) {
       var dot = new THREE.Mesh(new THREE.CircleGeometry(0.045, 32), new THREE.MeshBasicMaterial({ color: 0xd8161b }));
-      dot.position.set(w / 2 + 0.20, -h / 2 + 0.69, 0.006); grp.add(dot);
+      dot.position.set(lx, -h / 2 + 0.69, 0.006); grp.add(dot);
     }
 
     if (p.fly) {   /* motýli, kteří vylétli z obrazu ven na zeď */
       var flyMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.04, depthWrite: false });
       new THREE.TextureLoader().load(p.fly.img, function (t) { t.encoding = THREE.sRGBEncoding; flyMat.map = t; flyMat.needsUpdate = true; });
       var fly = new THREE.Mesh(new THREE.PlaneGeometry(p.fly.w / 100, p.fly.h / 100), flyMat);
-      fly.position.set(p.fly.x / 100, p.fly.y / 100, 0.03); grp.add(fly);
+      fly.position.set(p.fly.x / 100, p.fly.y / 100, 0.06); fly.renderOrder = 2; grp.add(fly);   /* před plátnem, aby je obraz nezakryl */
     }
     scene.add(grp);
     views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
