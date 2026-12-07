@@ -29,7 +29,7 @@
 
 ## Pole PAINTINGS
 Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio, s{cz,en,es,ar}`, volitelně `beside:ID`.
-- Mezera mezi obrazy je vždy 50 cm (od okraje k okraji).
+- Mezera mezi obrazy je vždy 80 cm (od okraje k okraji).
 
 ## Pravidla vzhledu
 - Obrazy jsou 3D, bez rámu, boky z okrajových pixelů fotky.
