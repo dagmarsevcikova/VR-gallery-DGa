@@ -12,7 +12,7 @@
 ## Co je v repozitáři
 - Repozitář: `dagmarsevcikova/VR-gallery-DGa` (GitHub).
 - `index.html` – celá galerie v jednom souboru (three.js r128, qrcode-generator 1.4.4, písma Jost + Great Vibes).
-- `obrazy/` – fotky obrazů (`otevrena-dlan.jpg`, `liberte.jpg`, `momentum.jpg`, `radost.jpg`, `usvit.jpg`), `autorka.jpg` (fotka na úvodu), `podpis.png` (ručně psaný podpis na úvodu), `logo-bile.png` (bílé logo DGA v sále 6), `uvod-banner.jpg` (sál 3).
+- `obrazy/` – fotky obrazů (`otevrena-dlan.jpg`, `liberte.jpg`, `momentum.jpg`, `radost.jpg`, `usvit.jpg`, `vasen.jpg`), motýli mimo plátno (`radost-motyli.png`, `vasen-motyli.png`, pole `fly`), `autorka.jpg` (fotka na úvodu), `podpis.png` (ručně psaný podpis na úvodu), `logo-bile.png` (bílé logo DGA v sále 6), `uvod-banner.jpg` (sál 3).
 - `CLAUDE.md` – tento soubor.
 
 ## Nasazení

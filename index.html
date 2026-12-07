@@ -44,7 +44,7 @@
 <canvas id="c"></canvas>
 
 <div class="bar">
-  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 5 obrazů</span></div>
+  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 6 obrazů</span></div>
   <button class="btn" id="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
 </div>
 
@@ -88,6 +88,7 @@
      beside: 10412 = obraz se pověsí vedle obrazu s tímto číslem v odstupu 100 cm (sál, stěna i poloha se převezmou).
      series: true = obraz patří do série s obrazem v „beside“ → odstup jen 70 cm.
      spain: true = obraz je k dispozici jen ve Španělsku (vlaječka pod QR kódem + věta v informacích).
+     fly: motýli mimo plátno (průhledný obrázek; x, y, w, h v cm od středu obrazu, y nahoru).
      light: false = lampa nad tímto obrazem nesvítí. LAMPS_ON (níže) zapíná/vypíná světlo všech lamp najednou.
      Údaje: id = číslo obrazu na webu, s = věta ve 4 jazycích, audio = soubor s příběhem */
   var PAINTINGS = [
@@ -95,11 +96,15 @@
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 2, wall: 'W', at: -1.35, sold: false, spain: true, img: 'obrazy/liberte.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10408, title: 'Momentum', w: 160, h: 100, room: 2, wall: 'E', at: 1.35, sold: false, spain: true, img: 'obrazy/momentum.jpg', audio: '',
+    { id: 10408, title: 'Momentum', w: 160, h: 100, room: 2, wall: 'E', at: -1.6, sold: false, spain: true, img: 'obrazy/momentum.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10403, title: 'Úsvit', w: 110, h: 110, room: 3, wall: 'E', at: 0.0, sold: false, img: 'obrazy/usvit.jpg', audio: '',
+    { id: 10403, title: 'Úsvit', w: 110, h: 110, room: 2, wall: 'E', at: 0.75, sold: false, img: 'obrazy/usvit.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10402, title: 'Radost', w: 110, h: 110, room: 5, wall: 'E', at: 0.0, sold: false, img: 'obrazy/radost.jpg', audio: '',
+    { id: 10402, title: 'Radost', w: 110, h: 110, beside: 10403, series: true, sold: false, img: 'obrazy/radost.jpg', audio: '',
+      fly: { img: 'obrazy/radost-motyli.png', x: 32.7, y: 62.9, w: 50.1, h: 23.5 },
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10404, title: 'Vášeň', w: 110, h: 110, beside: 10402, series: true, sold: false, img: 'obrazy/vasen.jpg', audio: '',
+      fly: { img: 'obrazy/vasen-motyli.png', x: 12.3, y: 44.9, w: 107.4, h: 43.8 },
       s: { cz: '', en: '', es: '', ar: '' } }
   ];
 
@@ -718,6 +723,12 @@
       dot.position.set(w / 2 + 0.20, -h / 2 + 0.69, 0.006); grp.add(dot);
     }
 
+    if (p.fly) {   /* motýli, kteří vylétli z obrazu ven na zeď */
+      var flyMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.04, depthWrite: false });
+      new THREE.TextureLoader().load(p.fly.img, function (t) { t.encoding = THREE.sRGBEncoding; flyMat.map = t; flyMat.needsUpdate = true; });
+      var fly = new THREE.Mesh(new THREE.PlaneGeometry(p.fly.w / 100, p.fly.h / 100), flyMat);
+      fly.position.set(p.fly.x / 100, p.fly.y / 100, 0.03); grp.add(fly);
+    }
     scene.add(grp);
     views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
   });
