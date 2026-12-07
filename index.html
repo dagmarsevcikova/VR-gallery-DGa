@@ -85,7 +85,8 @@
      at: poloha na stěně v metrech, w/h: rozměr obrazu v cm
      ------------------------------------------------------------------ */
   /* room = číslo sálu podle půdorysu (1–5), wall = N / S / E / W (světová strana stěny v sále), at = posun od středu stěny v metrech.
-     beside: 10412 = obraz se pověsí vedle obrazu s tímto číslem v odstupu 80 cm (sál, stěna i poloha se převezmou).
+     beside: 10412 = obraz se pověsí vedle obrazu s tímto číslem v odstupu 100 cm (sál, stěna i poloha se převezmou).
+     series: true = obraz patří do série s obrazem v „beside“ → odstup jen 70 cm.
      Údaje: id = číslo obrazu na webu, s = věta ve 4 jazycích, audio = soubor s příběhem */
   var PAINTINGS = [
     { id: 10412, title: 'Otevřená dlaň', w: 100, h: 100, room: 1, wall: 'E', at: 0.0, sold: true, img: 'obrazy/otevrena-dlan.jpg', audio: '',
@@ -629,11 +630,11 @@
 
   var clickables = floors.slice(), views = [];
 
-  /* beside: id obrazu → tento obraz se pověsí vedle něj v odstupu 80 cm (stejný sál a stěna) */
+  /* beside: id obrazu → tento obraz se pověsí vedle něj v odstupu 100 cm, u série (series: true) 70 cm (stejný sál a stěna) */
   PAINTINGS.forEach(function (p) {
     if (!p.beside) return;
     var q = null; PAINTINGS.forEach(function (o) { if (o.id === p.beside) q = o; });
-    if (q) { p.room = q.room; p.wall = q.wall; p.at = q.at + q.w / 200 + 0.8 + p.w / 200; }
+    if (q) { p.room = q.room; p.wall = q.wall; p.at = q.at + q.w / 200 + (p.series ? 0.7 : 1.0) + p.w / 200; }
   });
   /* texty ke QR kódům ve 4 jazycích */
   function qrInfo(title, what, pose) {
