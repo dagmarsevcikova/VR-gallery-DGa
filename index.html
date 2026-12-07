@@ -87,15 +87,17 @@
   /* room = číslo sálu podle půdorysu (1–5), wall = N / S / E / W (světová strana stěny v sále), at = posun od středu stěny v metrech.
      beside: 10412 = obraz se pověsí vedle obrazu s tímto číslem v odstupu 100 cm (sál, stěna i poloha se převezmou).
      series: true = obraz patří do série s obrazem v „beside“ → odstup jen 70 cm.
+     spain: true = obraz je k dispozici jen ve Španělsku (vlaječka pod QR kódem + věta v informacích).
+     light: false = lampa nad obrazem nesvítí.
      Údaje: id = číslo obrazu na webu, s = věta ve 4 jazycích, audio = soubor s příběhem */
   var PAINTINGS = [
     { id: 10412, title: 'Otevřená dlaň', w: 100, h: 100, room: 1, wall: 'E', at: 0.0, sold: true, img: 'obrazy/otevrena-dlan.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 3, wall: 'W', at: 0.0, sold: false, img: 'obrazy/liberte.jpg', audio: '',
+    { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 2, wall: 'W', at: -1.35, sold: false, spain: true, light: false, img: 'obrazy/liberte.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10408, title: 'Momentum', w: 160, h: 100, room: 3, wall: 'E', at: -0.75, sold: false, img: 'obrazy/momentum.jpg', audio: '',
+    { id: 10408, title: 'Momentum', w: 160, h: 100, room: 2, wall: 'E', at: 1.35, sold: false, img: 'obrazy/momentum.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10403, title: 'Úsvit', w: 110, h: 110, beside: 10408, sold: false, img: 'obrazy/usvit.jpg', audio: '',
+    { id: 10403, title: 'Úsvit', w: 110, h: 110, room: 3, wall: 'E', at: 0.0, sold: false, img: 'obrazy/usvit.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10402, title: 'Radost', w: 110, h: 110, room: 5, wall: 'E', at: 0.0, sold: false, img: 'obrazy/radost.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } }
@@ -611,11 +613,19 @@
       g.fillStyle = '#111';
       for (r = 0; r < n; r++) for (k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(x0 + k * c, y0 + r * c, c + 0.6, c + 0.6);
     } catch (e) {}
+    var uy = 520;
+    if (p.spain) {   /* malá španělská vlajka pod QR kódem */
+      var fw = 66, fh = 44, fx = (W - fw) / 2, fy = 466;
+      g.fillStyle = '#aa151b'; g.fillRect(fx, fy, fw, fh);
+      g.fillStyle = '#f1bf00'; g.fillRect(fx, fy + fh / 4, fw, fh / 2);
+      g.strokeStyle = 'rgba(0,0,0,0.15)'; g.lineWidth = 1; g.strokeRect(fx + 0.5, fy + 0.5, fw - 1, fh - 1);
+      uy = 562;
+    }
     g.textAlign = 'center'; g.fillStyle = '#111';
     for (i = 0; i < 2; i++) {
       uf = 34; g.font = '500 ' + uf + 'px Jost, sans-serif';
       while (g.measureText(ul[i]).width > W - 20 && uf > 18) { uf -= 1; g.font = '500 ' + uf + 'px Jost, sans-serif'; }
-      g.fillText(ul[i], W / 2, 520 + i * 52);
+      g.fillText(ul[i], W / 2, uy + i * 52);
     }
     g.textAlign = 'left';
   }
@@ -668,7 +678,7 @@
     shd.position.set(0.01, -0.02, 0.004); grp.add(shd);
     /* světlo nad obrazem na zdi */
     var wglow = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(w, 0.8) * 1.1, 0.9), new THREE.MeshBasicMaterial({ map: lampGlowTex, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
-    wglow.position.set(0, h / 2 + 0.38, 0.005); grp.add(wglow);
+    wglow.position.set(0, h / 2 + 0.38, 0.005); if (p.light !== false) grp.add(wglow);
     var frame = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), edgeMats(p));
     frame.position.z = 0.022; grp.add(frame);
     var artMat = new THREE.MeshBasicMaterial({ color: p.img ? 0xe6e6e6 : 0xffffff, map: p.img ? null : makeArt(p), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -678,13 +688,13 @@
 
     /* světlo z lampy dopadá na horní část obrazu */
     var wash = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: washTex, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
-    wash.position.z = 0.0447; grp.add(wash);
+    wash.position.z = 0.0447; if (p.light !== false) grp.add(wash);
     /* nástěnné galerijní svítidlo (mosaz, oblouk, LED trubice) podle fotky */
     var ll = Math.min(0.95, Math.max(0.5, w * 0.6)), ly = h / 2 + 0.30;   /* lampa 30 cm nad horním okrajem obrazu */
     var tube = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, ll, 20), brassL);
     tube.rotation.z = Math.PI / 2; tube.position.set(0, ly, 0.2); grp.add(tube);
     [-1, 1].forEach(function (sd) {
-      var led = new THREE.Mesh(new THREE.BoxGeometry(ll * 0.36, 0.006, 0.03), ledMat);
+      var led = new THREE.Mesh(new THREE.BoxGeometry(ll * 0.36, 0.006, 0.03), p.light === false ? brassL : ledMat);
       led.position.set(sd * ll * 0.28, ly - 0.019, 0.2); grp.add(led);
       var cap = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), brassL); cap.position.set(sd * ll / 2, ly, 0.2); grp.add(cap);
     });
@@ -989,10 +999,11 @@
   }
   var au = document.getElementById('au'), flagsEl = document.getElementById('flags'), curP = null;
   var WAIT = { cz: 'Věta k obrazu bude doplněna.', en: 'Translation to be added.', es: 'Traducción pendiente.', ar: 'الترجمة قريبًا.' };
+  var SPAIN = { cz: 'Tento obraz je k dispozici pouze ve Španělsku.', en: 'This painting is available only in Spain.', es: 'Esta obra está disponible solo en España.', ar: 'هذه اللوحة متاحة في إسبانيا فقط.' };
   function setLang(l) {
     var s = curP && curP.s && curP.s[l];
     var cp = document.getElementById('cp');
-    cp.textContent = s || WAIT[l]; cp.dir = l === 'ar' ? 'rtl' : 'ltr';
+    cp.textContent = (s || WAIT[l]) + (curP && curP.spain ? '\n\n' + SPAIN[l] : ''); cp.dir = l === 'ar' ? 'rtl' : 'ltr';
     Array.prototype.forEach.call(flagsEl.children, function (b) { b.classList.toggle('on', b.getAttribute('data-l') === l); });
   }
   Array.prototype.forEach.call(flagsEl.children, function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-l')); }); });
