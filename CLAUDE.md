@@ -22,10 +22,10 @@
 - Po změně vždy řekni, že má stisknout Merge a počkat cca 1 minutu na nasazení.
 
 ## Konstanty a rozložení
-- D=11 (hloubka sálů), H=3.0 (výška zdí), DOOR=2.5 (šířka průchodu), DOORH=2.4, ART_Y=1.45 (střed obrazů), SH=2.5 (zdi se světlíky), EYE=1.6, M=0.45.
+- D=11 (hloubka sálů), H=3.0 (výška zdí), DOOR=2.5 (šířka skleněných průchodů 1–2–3), DOOR2=2.9 (šířka ostatních průchodů), DOORH=2.4, ART_Y=1.45 (střed obrazů), SH=2.5 (zdi se světlíky), EYE=1.6, M=0.45.
 - Mřížka: XE=[-26,-15,-4,4,15,26], ZE=[-16.5,-5.5,5.5,16.5].
 - Sály: 3 sever (severní stěna = černá stěna s uvítacím obrázkem, naproti vstupu), 2 střed, 1 jih (šířka 8 m, jižní stěna = úvodní text s fotkou); 4 a 5 vlevo/vpravo (11x11); 6 a 7 dál vlevo/vpravo; 8 nad 6+4, 9 pod (22x11). Všechny sály 1–9 jsou otevřené. Stěny se značí kódem sál + světová strana (např. 9Z), pořadí obrazů je zleva doprava při pohledu čelem ke stěně.
-- Pole `ROOMS_ALL` (c0,c1,r0,r1,side,hidden) a `PASS_ALL` (průchody 250 cm, sklo jen mezi 1–2–3).
+- Pole `ROOMS_ALL` (c0,c1,r0,r1,side,hidden) a `PASS_ALL` (průchody 290 cm, skleněné mezi 1–2–3 mají 250 cm).
 
 ## Pole PAINTINGS
 Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio, s{cz,en,es,ar}`, volitelně `beside:ID`.
