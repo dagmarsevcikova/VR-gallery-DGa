@@ -99,11 +99,11 @@
     { id: 10406, title: 'Vzpomínky', w: 100, h: 160, room: 1, wall: 'W', at: -1.0, sold: false, img: 'obrazy/vzpominky.jpg', audio: '',
     fly: { img: 'obrazy/vzpominky-presah.png', x: 0.1, y: 16.1, w: 107.3, h: 17.6 },
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10396, title: 'Klid v pohybu', w: 80, h: 80, room: 9, wall: 'W', at: -1.5, sold: false, img: 'obrazy/klid-v-pohybu.jpg', audio: '',
+    { id: 10398, title: 'Úhel pohledu', w: 90, h: 130, room: 9, wall: 'N', at: 3.9, sold: false, img: 'obrazy/uhel-pohledu.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10397, title: 'Pohyb v klidu', w: 70, h: 100, beside: 10396, series: true, sold: false, img: 'obrazy/pohyb-v-klidu.jpg', audio: '',
+    { id: 10397, title: 'Pohyb v klidu', w: 70, h: 100, beside: 10398, series: true, sold: false, img: 'obrazy/pohyb-v-klidu.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10398, title: 'Úhel pohledu', w: 90, h: 130, beside: 10397, series: true, sold: false, img: 'obrazy/uhel-pohledu.jpg', audio: '',
+    { id: 10396, title: 'Klid v pohybu', w: 80, h: 80, beside: 10397, series: true, sold: false, img: 'obrazy/klid-v-pohybu.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 2, wall: 'W', at: -0.05, sold: false, spain: true, img: 'obrazy/liberte.jpg', audio: '',
     fly: { img: 'obrazy/liberte-motyli.png', x: -27.3, y: 71.3, w: 98.0, h: 55.8 },
@@ -668,6 +668,15 @@
     var q = null; PAINTINGS.forEach(function (o) { if (o.id === p.beside) q = o; });
     if (q) { p.room = q.room; p.wall = q.wall; p.at = q.at + q.w / 200 + (p.series ? 0.7 : 1.0) + p.w / 200; }
   });
+  /* série: lampy nad všemi obrazy série jsou ve stejné výšce (podle nejvyššího obrazu série) */
+  PAINTINGS.forEach(function (p) {
+    var root = p, k = 0;
+    while (root.series && root.beside && k++ < 50) { var nx = null; PAINTINGS.forEach(function (o) { if (o.id === root.beside) nx = o; }); if (!nx) break; root = nx; }
+    p.seriesRoot = root.id;
+  });
+  PAINTINGS.forEach(function (p) {
+    var m = 0; PAINTINGS.forEach(function (o) { if (o.seriesRoot === p.seriesRoot) m = Math.max(m, o.h); }); p.lampH = m;
+  });
   /* texty ke QR kódům ve 4 jazycích */
   function qrInfo(title, what, pose) {
     return { title: title, sub: 'QR kód', pose: pose, s: {
@@ -713,7 +722,7 @@
     var wash = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: washTex, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
     wash.position.z = 0.0447; if (LAMPS_ON && p.light !== false) grp.add(wash);
     /* nástěnné galerijní svítidlo (mosaz, oblouk, LED trubice) podle fotky */
-    var ll = Math.min(0.95, Math.max(0.5, w * 0.6)), ly = h / 2 + 0.30;   /* lampa 30 cm nad horním okrajem obrazu */
+    var ll = Math.min(0.95, Math.max(0.5, w * 0.6)), ly = (p.lampH || p.h) / 200 + 0.30;   /* lampa 30 cm nad horním okrajem obrazu (u série nad nejvyšším obrazem) */
     var tube = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, ll, 20), brassL);
     tube.rotation.z = Math.PI / 2; tube.position.set(0, ly, 0.2); grp.add(tube);
     [-1, 1].forEach(function (sd) {

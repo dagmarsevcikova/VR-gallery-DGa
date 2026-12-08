@@ -36,7 +36,7 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 - Obrazy jsou 3D, bez rámu, boky z okrajových pixelů fotky.
 - Jen červená tečka „prodáno“. Žádná cena, žádné „rezervováno“.
 - Fotka obrazu musí být čistý obraz (bez zdi a rámu).
-- Lampy nad obrazy jsou černé.
+- Lampy nad obrazy jsou černé, 30 cm nad horním okrajem obrazu. U série jsou všechny lampy ve stejné výšce (nad nejvyšším obrazem série).
 - Štítek s názvem a QR kódem je malý (22 cm široký), 8 cm vpravo od obrazu a jeho spodní hrana je VŽDY v jedné linii se spodní hranou obrazu (platí pro všechny obrazy).
 - Motýli mimo plátno jsou vždy vpředu, před obrazem i před štítkem s QR kódem.
 - Rozměry a fotky se berou z webu dagmarsevcikova.cz (Claude na web nemá přístup; Dáša pošle uložené HTML a fotku).
