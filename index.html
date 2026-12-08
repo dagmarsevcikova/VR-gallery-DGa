@@ -448,14 +448,14 @@
     return null;
   }
   /* skleněný průchod z kouřového průhledného skla v tenkém černém rámu (jen mezi sály 1, 2, 3) */
-  function glassWall(zb, x0, x1, c, dw) {
+  function glassWall(zb, x0, x1, c, dw, panes) {
     dw = dw || DOOR;   /* šířka průchodu (sály 1–2–3: 250 cm, sály 6/8 a 6/9: 290 cm); c = null → sklo bez průchodu */
     var segs = c === null ? [[x0, x1]] : [[x0, c - dw / 2], [c + dw / 2, x1]], i, j, a, b, n, px, gp;
     for (i = 0; i < segs.length; i++) {
-      a = segs[i][0]; b = segs[i][1]; n = Math.max(1, Math.round((b - a) / 1.4));
+      a = segs[i][0]; b = segs[i][1]; n = panes || Math.max(1, Math.round((b - a) / 1.4));   /* panes: pevný počet tabulí (sál 7: 4 tabule, bez vodorovné příčky) */
       gp = new THREE.Mesh(new THREE.PlaneGeometry(b - a, H), glassMat); gp.position.set((a + b) / 2, H / 2, zb); scene.add(gp);
       for (j = 0; j <= n; j++) { px = a + (b - a) * j / n; box(px - 0.03, px + 0.03, zb - 0.05, zb + 0.05, 0, H, black, false); }
-      box(a, b, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
+      if (!panes) box(a, b, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
       box(a, b, zb - 0.05, zb + 0.05, 0, 0.05, black, false);
       OBST.push({ x0: a, x1: b, z0: zb - 0.05, z1: zb + 0.05 });
     }
@@ -485,7 +485,7 @@
   (function () { var g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0xa9b79a })); g.rotation.x = -Math.PI / 2; g.position.y = -0.03; scene.add(g); })();
   var GLASS_EXT = { 7: true };   /* sály, jejichž severní a jižní obvodová stěna je skleněná */
   function extZ(zb, lo, hi, out, r) {
-    if (r && GLASS_EXT[r.n]) { glassWall(zb, lo, hi, null); return; }
+    if (r && GLASS_EXT[r.n]) { glassWall(zb, lo, hi, null, 0, 4); return; }
     box(lo, hi, out < 0 ? zb - 0.2 : zb, out < 0 ? zb : zb + 0.2, 0, H, wallMat, true);
     aoStrip((lo + hi) / 2, zb + (out < 0 ? 0.35 : -0.35), hi - lo, 0.7, out < 0 ? 1 : -1);
   }
