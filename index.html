@@ -193,7 +193,7 @@
     { a: 1, b: 2, ax: 'z', k: 5.5, c: 0, glass: true }, { a: 2, b: 3, ax: 'z', k: -5.5, c: 0, glass: true },
     { a: 2, b: 4, ax: 'x', k: -4, c: 3.85 }, { a: 2, b: 5, ax: 'x', k: 4, c: -3.85 },
     { a: 4, b: 6, ax: 'x', k: -15, c: 3.85 }, { a: 5, b: 7, ax: 'x', k: 15, c: -3.85 },
-    { a: 6, b: 8, ax: 'z', k: -5.5, c: -16.65 }, { a: 6, b: 9, ax: 'z', k: 5.5, c: -16.65 }
+    { a: 6, b: 8, ax: 'z', k: -5.5, c: -16.65, glass: true, wide: true }, { a: 6, b: 9, ax: 'z', k: 5.5, c: -16.65, glass: true, wide: true }
   ];
   function roomByN(n) { for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].n === n) return ROOMS[i]; return null; }
   var PASS = PASS_ALL.filter(function (p) { return roomByN(p.a) && roomByN(p.b); });
@@ -217,7 +217,7 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
 
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xe8e8e6);
+  scene.background = new THREE.Color(0xdde8f1);   /* světlá obloha (vidět skleněnými stěnami) */
   var camera = new THREE.PerspectiveCamera(68, 1, 0.05, 500);
   camera.rotation.order = 'YXZ';
 
@@ -448,9 +448,10 @@
     return null;
   }
   /* skleněný průchod z kouřového průhledného skla v tenkém černém rámu (jen mezi sály 1, 2, 3) */
-  function glassWall(zb, x0, x1, c) {
-    var segs = [[x0, c - DOOR / 2], [c + DOOR / 2, x1]], i, j, a, b, n, px, gp;
-    for (i = 0; i < 2; i++) {
+  function glassWall(zb, x0, x1, c, dw) {
+    dw = dw || DOOR;   /* šířka průchodu (sály 1–2–3: 250 cm, sály 6/8 a 6/9: 290 cm); c = null → sklo bez průchodu */
+    var segs = c === null ? [[x0, x1]] : [[x0, c - dw / 2], [c + dw / 2, x1]], i, j, a, b, n, px, gp;
+    for (i = 0; i < segs.length; i++) {
       a = segs[i][0]; b = segs[i][1]; n = Math.max(1, Math.round((b - a) / 1.4));
       gp = new THREE.Mesh(new THREE.PlaneGeometry(b - a, H), glassMat); gp.position.set((a + b) / 2, H / 2, zb); scene.add(gp);
       for (j = 0; j <= n; j++) { px = a + (b - a) * j / n; box(px - 0.03, px + 0.03, zb - 0.05, zb + 0.05, 0, H, black, false); }
@@ -458,14 +459,15 @@
       box(a, b, zb - 0.05, zb + 0.05, 0, 0.05, black, false);
       OBST.push({ x0: a, x1: b, z0: zb - 0.05, z1: zb + 0.05 });
     }
-    var tp = new THREE.Mesh(new THREE.PlaneGeometry(DOOR, H - DOORH), glassMat); tp.position.set(c, (H + DOORH) / 2, zb); scene.add(tp);
-    box(c - DOOR / 2, c + DOOR / 2, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
-    WALK.push({ x0: c - DOOR / 2 + M, x1: c + DOOR / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
+    if (c === null) return;
+    var tp = new THREE.Mesh(new THREE.PlaneGeometry(dw, H - DOORH), glassMat); tp.position.set(c, (H + DOORH) / 2, zb); scene.add(tp);
+    box(c - dw / 2, c + dw / 2, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
+    WALK.push({ x0: c - dw / 2 + M, x1: c + dw / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
   }
   function sharedZ(zb, lo, hi, A, B) {
     var p = findPass(A.n, B.n, lo, hi);
     if (!p) { box(lo, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true); return; }
-    if (p.glass) { glassWall(zb, lo, hi, p.c); return; }
+    if (p.glass) { glassWall(zb, lo, hi, p.c, p.wide ? DOOR2 : DOOR); return; }
     box(lo, p.c - DOOR2 / 2, zb - 0.1, zb + 0.1, 0, H, concrete, true);
     box(p.c + DOOR2 / 2, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true);
     box(p.c - DOOR2 / 2, p.c + DOOR2 / 2, zb - 0.1, zb + 0.1, DOORH, H, concrete, false);
@@ -479,7 +481,11 @@
     box(xb - 0.1, xb + 0.1, p.c - DOOR2 / 2, p.c + DOOR2 / 2, DOORH, H, concrete, false);
     WALK.push({ x0: xb - M - 0.05, x1: xb + M + 0.05, z0: p.c - DOOR2 / 2 + M, z1: p.c + DOOR2 / 2 - M });
   }
-  function extZ(zb, lo, hi, out) {
+  /* venkovní terén za skleněnými stěnami (světlý trávník do ztracena) */
+  (function () { var g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0xa9b79a })); g.rotation.x = -Math.PI / 2; g.position.y = -0.03; scene.add(g); })();
+  var GLASS_EXT = { 7: true };   /* sály, jejichž severní a jižní obvodová stěna je skleněná */
+  function extZ(zb, lo, hi, out, r) {
+    if (r && GLASS_EXT[r.n]) { glassWall(zb, lo, hi, null); return; }
     box(lo, hi, out < 0 ? zb - 0.2 : zb, out < 0 ? zb : zb + 0.2, 0, H, wallMat, true);
     aoStrip((lo + hi) / 2, zb + (out < 0 ? 0.35 : -0.35), hi - lo, 0.7, out < 0 ? 1 : -1);
   }
@@ -490,8 +496,8 @@
     fl.rotation.x = -Math.PI / 2; fl.position.set(r.cx, 0, r.cz); fl.userData.lv = 0; scene.add(fl); floors.push(fl);
     WALK.push({ x0: r.x + M, x1: r.x + r.w - M, z0: r.z + M, z1: r.z + r.d - M });
     for (c = r.c0; c <= r.c1; c++) for (rr = r.r0; rr <= r.r1; rr++) {
-      nb = cellRoom(c, rr - 1); if (nb !== r) { if (!nb) extZ(ZE[rr], XE[c], XE[c + 1], -1); else sharedZ(ZE[rr], XE[c], XE[c + 1], r, nb); }
-      nb = cellRoom(c, rr + 1); if (!nb) extZ(ZE[rr + 1], XE[c], XE[c + 1], 1);
+      nb = cellRoom(c, rr - 1); if (nb !== r) { if (!nb) extZ(ZE[rr], XE[c], XE[c + 1], -1, r); else sharedZ(ZE[rr], XE[c], XE[c + 1], r, nb); }
+      nb = cellRoom(c, rr + 1); if (!nb) extZ(ZE[rr + 1], XE[c], XE[c + 1], 1, r);
       nb = cellRoom(c - 1, rr); if (nb !== r) { if (!nb) extX(XE[c], ZE[rr], ZE[rr + 1], -1); else sharedX(XE[c], ZE[rr], ZE[rr + 1], r, nb); }
       nb = cellRoom(c + 1, rr); if (!nb) extX(XE[c + 1], ZE[rr], ZE[rr + 1], 1);
     }
@@ -963,8 +969,8 @@
     mg.strokeStyle = '#f1f1ef'; mg.lineWidth = 6;
     PASS.forEach(function (p) {
       mg.beginPath();
-      if (p.ax === 'z') { var hw = (p.glass ? DOOR : DOOR2) / 2; mg.moveTo(X(p.c - hw), Z(p.k)); mg.lineTo(X(p.c + hw), Z(p.k)); }
-      else { var hw = (p.glass ? DOOR : DOOR2) / 2; mg.moveTo(X(p.k), Z(p.c - hw)); mg.lineTo(X(p.k), Z(p.c + hw)); }
+      if (p.ax === 'z') { var hw = (p.glass && !p.wide ? DOOR : DOOR2) / 2; mg.moveTo(X(p.c - hw), Z(p.k)); mg.lineTo(X(p.c + hw), Z(p.k)); }
+      else { var hw = (p.glass && !p.wide ? DOOR : DOOR2) / 2; mg.moveTo(X(p.k), Z(p.c - hw)); mg.lineTo(X(p.k), Z(p.c + hw)); }
       mg.stroke();
     });
     var vx = X(st.x), vz = Z(st.z), a = Math.atan2(-Math.cos(st.yaw), -Math.sin(st.yaw));
