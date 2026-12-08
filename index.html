@@ -44,7 +44,7 @@
 <canvas id="c"></canvas>
 
 <div class="bar">
-  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 19 obrazů</span></div>
+  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 20 obrazů</span></div>
   <button class="btn" id="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
 </div>
 
@@ -87,6 +87,7 @@
   /* room = číslo sálu podle půdorysu (1–5), wall = N / S / E / W (světová strana stěny v sále), at = posun od středu stěny v metrech.
      beside: 10412 = obraz se pověsí vedle obrazu s tímto číslem v odstupu 120 cm (sál, stěna i poloha se převezmou).
      series: true = obraz patří do série s obrazem v „beside“ → odstup 90 cm.
+     gap: 30 = vlastní odstup v cm (např. díly jednoho vícedílného obrazu); nolabel: true = díl bez vlastního štítku s QR kódem.
      spain: true = obraz je k dispozici jen ve Španělsku (vlaječka pod QR kódem + věta v informacích).
      fly: motýli mimo plátno (průhledný obrázek; x, y, w, h v cm od středu obrazu, y nahoru).
      light: false = lampa nad tímto obrazem nesvítí. LAMPS_ON (níže) zapíná/vypíná světlo všech lamp najednou.
@@ -123,6 +124,10 @@
     { id: 10378, title: 'Ticho v bouři', w: 100, h: 100, room: 5, wall: 'W', at: 0.4, sold: false, img: 'obrazy/ticho-v-bouri.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10377, title: 'Vztah', w: 100, h: 100, beside: 10378, sold: false, img: 'obrazy/vztah.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10369, title: 'Křídla emocí', w: 100, h: 100, room: 3, wall: 'W', at: -0.5, sold: true, img: 'obrazy/kridla-emoci-2.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: '10369-1', title: 'Křídla emocí', w: 100, h: 100, beside: 10369, gap: 30, nolabel: true, sold: true, img: 'obrazy/kridla-emoci-1.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 2, wall: 'W', at: 0.05, sold: false, spain: true, img: 'obrazy/liberte.jpg', audio: '',
     fly: { img: 'obrazy/liberte-motyli.png', x: -27.3, y: 71.3, w: 98.0, h: 55.8 },
@@ -685,7 +690,7 @@
   PAINTINGS.forEach(function (p) {
     if (!p.beside) return;
     var q = null; PAINTINGS.forEach(function (o) { if (o.id === p.beside) q = o; });
-    if (q) { p.room = q.room; p.wall = q.wall; p.at = q.at + q.w / 200 + (p.series ? 0.9 : 1.2) + p.w / 200; }
+    if (q) { p.room = q.room; p.wall = q.wall; p.at = q.at + q.w / 200 + (p.gap != null ? p.gap / 100 : (p.series ? 0.9 : 1.2)) + p.w / 200; }
   });
   /* série: lampy nad všemi obrazy série jsou ve stejné výšce (podle nejvyššího obrazu série) */
   PAINTINGS.forEach(function (p) {
@@ -754,6 +759,7 @@
     var arch = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.005, 8, 24, Math.PI), brassL);
     arch.rotation.y = Math.PI / 2; arch.position.set(0, ly + 0.005, 0.105); grp.add(arch);
 
+    if (!p.nolabel) {   /* nolabel: první díl vícedílného obrazu nemá vlastní štítek */
     /* štítek s QR kódem (malý, 22 cm) vpravo od obrazu, spodní hrana štítku v jedné linii se spodní hranou obrazu (motýli jsou vždy před ním) */
     var LABW = 0.22, LABH = LABW * 590 / 400, lx = w / 2 + 0.08 + LABW / 2;
     var lab = new THREE.Mesh(new THREE.PlaneGeometry(LABW, LABH), new THREE.MeshBasicMaterial({ map: labelTexture(p) }));
@@ -765,6 +771,7 @@
     if (p.sold) {
       var dot = new THREE.Mesh(new THREE.CircleGeometry(0.035, 32), new THREE.MeshBasicMaterial({ color: 0xd8161b }));
       dot.position.set(lx, -h / 2 + LABH + 0.06, 0.006); grp.add(dot);
+    }
     }
 
     if (p.fly) {   /* motýli, kteří vylétli z obrazu ven na zeď */
