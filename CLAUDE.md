@@ -29,8 +29,8 @@
 
 ## Pole PAINTINGS
 Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio, s{cz,en,es,ar}`, volitelně `beside:ID`.
-- Mezera mezi obrazy je vždy 100 cm (od okraje k okraji).
-- Výjimka: série obrazů, které patří k sobě, mají mezeru 70 cm. V `PAINTINGS` se to zapíše jako `beside:ID, series:true`.
+- Mezera mezi obrazy je vždy 120 cm (od okraje k okraji).
+- Výjimka: série obrazů, které patří k sobě, mají mezeru 90 cm (vždy, když Dáša napíše „série“). V `PAINTINGS` se to zapíše jako `beside:ID, series:true`.
 
 ## Pravidla vzhledu
 - Obrazy jsou 3D, bez rámu, boky z okrajových pixelů fotky.
