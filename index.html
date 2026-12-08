@@ -34,7 +34,7 @@
   #flags button.on { border-color: #17a2a2; opacity: 1; }
   #flags svg { width: 100%; height: 100%; display: block; }
   #card audio { width: 100%; margin-top: 10px; height: 36px; }
-  #mini { position: fixed; right: 16px; bottom: 12px; width: 112px; padding: 4px; box-sizing: border-box; border-radius: 10px; background: rgba(255,255,255,.72); box-shadow: 0 2px 8px rgba(0,0,0,.18); pointer-events: none; }
+  #mini { position: fixed; right: 16px; bottom: 12px; width: 140px; padding: 4px; box-sizing: border-box; border-radius: 10px; background: rgba(255,255,255,.72); box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
   #mini canvas { width: 100%; display: block; }
   #card { max-height: calc(100% - 160px); overflow-y: auto; }
   #card p { white-space: pre-line; }
@@ -58,7 +58,7 @@
   <audio id="au" controls preload="none"></audio>
 </div>
 
-<div id="mini" aria-label="Půdorys galerie"><canvas id="mm" width="400" height="260"></canvas></div>
+<div id="mini" aria-label="Půdorys galerie" title="Klepněte na sál a rychle se do něj přesunete"><canvas id="mm" width="400" height="260"></canvas></div>
 
 <div id="hint">Táhni prstem = rozhlížení · klepni na podlahu = chůze · klepni na obraz = detail</div>
 
@@ -504,8 +504,8 @@
     ce.rotation.x = Math.PI / 2; ce.position.set(r.cx, H, r.cz); scene.add(ce);
     skyLight(r.cx, r.cz, WPW, WPD);
     /* sezení a koberce */
-    if (r.n === 1) benchZ(r.cx, r.cz, 2.6, seatBlack);
-    if (r.n === 3) benchZ(r.cx, r.cz, 2.6, seatGrey);
+    if (r.n === 1) benchZ(r.cx + 2.0, r.cz, 2.6, seatBlack);   /* lavice stranou od pruhů na podlaze, střed sálu zůstává volný pro chůzi */
+    if (r.n === 3) benchZ(r.cx + 2.0, r.cz, 2.6, seatGrey);
     if (r.n === 4 || r.n === 5) rugSet(r.cx, r.cz, 2.1);
     if (r.n === 8) {
       rugSet(r.cx, r.cz, 2.8);
@@ -957,7 +957,7 @@
     ROOMS.forEach(function (r) {
       mg.fillStyle = r.n <= 3 ? '#ffffff' : '#f1f1ef'; mg.fillRect(X(r.x), Z(r.z), r.w * sc, r.d * sc);
       mg.strokeStyle = r.n <= 3 ? '#1fa05a' : '#33363a'; mg.lineWidth = r.n <= 3 ? 4 : 2.5; mg.strokeRect(X(r.x), Z(r.z), r.w * sc, r.d * sc);
-      mg.fillStyle = '#8a8d91'; mg.font = '500 26px Jost, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+      mg.fillStyle = '#4a4d52'; mg.font = '600 28px Jost, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
       mg.fillText(String(r.n), X(r.cx), Z(r.cz) - (r.n === 8 || r.n === 9 ? 0 : 0));
     });
     mg.strokeStyle = '#f1f1ef'; mg.lineWidth = 6;
@@ -972,6 +972,21 @@
     mg.fillStyle = '#d8161b'; mg.beginPath(); mg.arc(vx, vz, 16, 0, Math.PI * 2); mg.fill();
     mg.strokeStyle = '#ffffff'; mg.lineWidth = 3; mg.stroke();
   }
+
+  /* klepnutí na sál v plánku = rychlý přesun do sálu (místo a směr pohledu pro každý sál) */
+  var JUMP = { 1: [0, 14, 0], 2: [0, 2.5, 0], 3: [0, -8, 0], 4: [-5.6, 0, Math.PI / 2], 5: [5.6, 0, -Math.PI / 2],
+    6: [-16.8, 0, Math.PI / 2], 7: [16.8, 0, -Math.PI / 2], 8: [-15, -7, 0], 9: [-15, 14.5, 0] };
+  mm.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var MINX = -27, MAXX = 27, MINZ = -17.5, MAXZ = 17.5, Wc = mm.width, Hc = mm.height, rc = mm.getBoundingClientRect();
+    var sc = Math.min((Wc - 16) / (MAXX - MINX), (Hc - 16) / (MAXZ - MINZ)), ox = (Wc - (MAXX - MINX) * sc) / 2, oz = (Hc - (MAXZ - MINZ) * sc) / 2;
+    var px = (e.clientX - rc.left) * Wc / rc.width, pz = (e.clientY - rc.top) * Hc / rc.height;
+    var r = roomAtPoint(MINX + (px - ox) / sc, MINZ + (pz - oz) / sc), j = r && JUMP[r.n];
+    if (!j) return;
+    userTookOver();
+    st.x = j[0]; st.z = j[1]; st.yaw = j[2]; st.pitch = 0.04; st.level = 0; st.onStair = false;
+  });
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) { mm.addEventListener(ev, function (e) { e.stopPropagation(); }); });
 
   /* ---------- značka kroku ---------- */
   var marker = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.25, 40),
