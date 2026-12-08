@@ -172,7 +172,7 @@
       s: { cz: '', en: '', es: '', ar: '' } }
   ];
 
-  var D = 11, H = 3.0, DOOR = 2.5, DOORH = 2.4, FH = 0, EYE = 1.6, ART_Y = 1.45, M = 0.45;
+  var D = 11, H = 3.0, DOOR = 2.5, DOOR2 = 2.9, DOORH = 2.4, FH = 0, EYE = 1.6, ART_Y = 1.45, M = 0.45;
   /* PŮDORYS – mřížka: sloupce (západ → východ) 11 | 11 | 8 | 11 | 11 m, řady (sever → jih) 3 × 11 m.
      Sál = rozsah buněk mřížky (c0–c1 sloupce, r0–r1 řady). Hlavní sály 1–3 jsou široké 8 m, ostatní 11 m, sály 8 a 9 mají 22 × 11 m.
      Nový sál = nový řádek (a případně průchod v seznamu PASS); smaž „hidden: true“ u připravených sálů. */
@@ -191,9 +191,9 @@
   /* PRŮCHODY (vždy 250 cm): ax = osa stěny, k = poloha stěny, c = střed průchodu podél stěny (v sále 2 u kraje), glass = skleněná stěna */
   var PASS_ALL = [
     { a: 1, b: 2, ax: 'z', k: 5.5, c: 0, glass: true }, { a: 2, b: 3, ax: 'z', k: -5.5, c: 0, glass: true },
-    { a: 2, b: 4, ax: 'x', k: -4, c: 4.05 }, { a: 2, b: 5, ax: 'x', k: 4, c: -4.05 },
-    { a: 4, b: 6, ax: 'x', k: -15, c: 4.05 }, { a: 5, b: 7, ax: 'x', k: 15, c: -4.05 },
-    { a: 6, b: 8, ax: 'z', k: -5.5, c: -16.45 }, { a: 6, b: 9, ax: 'z', k: 5.5, c: -16.45 }
+    { a: 2, b: 4, ax: 'x', k: -4, c: 3.85 }, { a: 2, b: 5, ax: 'x', k: 4, c: -3.85 },
+    { a: 4, b: 6, ax: 'x', k: -15, c: 3.85 }, { a: 5, b: 7, ax: 'x', k: 15, c: -3.85 },
+    { a: 6, b: 8, ax: 'z', k: -5.5, c: -16.65 }, { a: 6, b: 9, ax: 'z', k: 5.5, c: -16.65 }
   ];
   function roomByN(n) { for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].n === n) return ROOMS[i]; return null; }
   var PASS = PASS_ALL.filter(function (p) { return roomByN(p.a) && roomByN(p.b); });
@@ -466,18 +466,18 @@
     var p = findPass(A.n, B.n, lo, hi);
     if (!p) { box(lo, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true); return; }
     if (p.glass) { glassWall(zb, lo, hi, p.c); return; }
-    box(lo, p.c - DOOR / 2, zb - 0.1, zb + 0.1, 0, H, concrete, true);
-    box(p.c + DOOR / 2, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true);
-    box(p.c - DOOR / 2, p.c + DOOR / 2, zb - 0.1, zb + 0.1, DOORH, H, concrete, false);
-    WALK.push({ x0: p.c - DOOR / 2 + M, x1: p.c + DOOR / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
+    box(lo, p.c - DOOR2 / 2, zb - 0.1, zb + 0.1, 0, H, concrete, true);
+    box(p.c + DOOR2 / 2, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true);
+    box(p.c - DOOR2 / 2, p.c + DOOR2 / 2, zb - 0.1, zb + 0.1, DOORH, H, concrete, false);
+    WALK.push({ x0: p.c - DOOR2 / 2 + M, x1: p.c + DOOR2 / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
   }
   function sharedX(xb, lo, hi, A, B) {
     var p = findPass(A.n, B.n, lo, hi);
     if (!p) { box(xb - 0.1, xb + 0.1, lo, hi, 0, H, concrete, true); return; }
-    box(xb - 0.1, xb + 0.1, lo, p.c - DOOR / 2, 0, H, concrete, true);
-    box(xb - 0.1, xb + 0.1, p.c + DOOR / 2, hi, 0, H, concrete, true);
-    box(xb - 0.1, xb + 0.1, p.c - DOOR / 2, p.c + DOOR / 2, DOORH, H, concrete, false);
-    WALK.push({ x0: xb - M - 0.05, x1: xb + M + 0.05, z0: p.c - DOOR / 2 + M, z1: p.c + DOOR / 2 - M });
+    box(xb - 0.1, xb + 0.1, lo, p.c - DOOR2 / 2, 0, H, concrete, true);
+    box(xb - 0.1, xb + 0.1, p.c + DOOR2 / 2, hi, 0, H, concrete, true);
+    box(xb - 0.1, xb + 0.1, p.c - DOOR2 / 2, p.c + DOOR2 / 2, DOORH, H, concrete, false);
+    WALK.push({ x0: xb - M - 0.05, x1: xb + M + 0.05, z0: p.c - DOOR2 / 2 + M, z1: p.c + DOOR2 / 2 - M });
   }
   function extZ(zb, lo, hi, out) {
     box(lo, hi, out < 0 ? zb - 0.2 : zb, out < 0 ? zb : zb + 0.2, 0, H, wallMat, true);
@@ -543,9 +543,9 @@
     scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })));
   }
   stripes([[0, -11], [0, -4], [0, 4], [0, 13]]);
-  stripes([[0, -0.8], [0.9, -2.2], [3.5, -4.05], [8, -4.05], [14, -4.05], [20.5, -4.05]]);
-  stripes([[0, 0.8], [-0.9, 2.3], [-3.5, 4.05], [-8, 4.05], [-13, 4.05], [-15.4, 3.4], [-16.45, 1.4], [-16.45, -3], [-16.45, -7]]);
-  stripes([[-14, 4.05], [-15.5, 4.9], [-16.45, 6.4], [-16.45, 8.2]]);
+  stripes([[0, -0.8], [0.9, -2.2], [3.5, -3.85], [8, -3.85], [14, -3.85], [20.5, -3.85]]);
+  stripes([[0, 0.8], [-0.9, 2.3], [-3.5, 3.85], [-8, 3.85], [-13, 3.85], [-15.4, 3.4], [-16.65, 1.4], [-16.65, -3], [-16.65, -7]]);
+  stripes([[-14, 3.85], [-15.5, 4.9], [-16.65, 6.4], [-16.65, 8.2]]);
   function wallInfo(p) {
     var r = roomByN(p.room), o, gx, gz;
     if (p.wall === 'N') { gx = r.cx + p.at; o = roomAtPoint(gx, r.z - 0.3) ? 0.1 : 0; return { gx: gx, gz: r.z + o, nx: 0, nz: 1, lv: 0, maxD: r.d - 1.5 }; }
@@ -888,7 +888,7 @@
   /* sál 6: černá stěna u sálu 4 – bílé logo DGA a adresy webu */
   (function () {
     var r6 = roomByN(6); if (!r6) return;
-    var pp = findPass(4, 6, r6.z, r6.z + r6.d), pc = pp ? pp.c : 4.05, hd = DOOR / 2, z0 = r6.z, z1 = r6.z + r6.d;
+    var pp = findPass(4, 6, r6.z, r6.z + r6.d), pc = pp ? pp.c : 3.85, hd = DOOR2 / 2, z0 = r6.z, z1 = r6.z + r6.d;
     var xw = r6.x + r6.w - 0.102, bm = new THREE.MeshBasicMaterial({ color: 0x000000 });
     function seg(za, zb, y0, y1, mat) {
       var m = new THREE.Mesh(new THREE.PlaneGeometry(zb - za, y1 - y0), mat);
@@ -963,8 +963,8 @@
     mg.strokeStyle = '#f1f1ef'; mg.lineWidth = 6;
     PASS.forEach(function (p) {
       mg.beginPath();
-      if (p.ax === 'z') { mg.moveTo(X(p.c - DOOR / 2), Z(p.k)); mg.lineTo(X(p.c + DOOR / 2), Z(p.k)); }
-      else { mg.moveTo(X(p.k), Z(p.c - DOOR / 2)); mg.lineTo(X(p.k), Z(p.c + DOOR / 2)); }
+      if (p.ax === 'z') { var hw = (p.glass ? DOOR : DOOR2) / 2; mg.moveTo(X(p.c - hw), Z(p.k)); mg.lineTo(X(p.c + hw), Z(p.k)); }
+      else { var hw = (p.glass ? DOOR : DOOR2) / 2; mg.moveTo(X(p.k), Z(p.c - hw)); mg.lineTo(X(p.k), Z(p.c + hw)); }
       mg.stroke();
     });
     var vx = X(st.x), vz = Z(st.z), a = Math.atan2(-Math.cos(st.yaw), -Math.sin(st.yaw));
