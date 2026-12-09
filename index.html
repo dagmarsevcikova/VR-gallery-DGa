@@ -492,7 +492,7 @@
   function sharedZ(zb, lo, hi, A, B) {
     var p = findPass(A.n, B.n, lo, hi);
     if (!p) { box(lo, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true); return; }
-    if (p.glass) { glassWall(zb, lo, hi, p.c, p.wide ? DOOR2 : DOOR, p.wide ? 5 : 0); return; }
+    if (p.glass) { glassWall(zb, lo, hi, p.c, p.wide ? DOOR2 : DOOR, p.wide ? 5 : 0); if (p.wide) box(lo, hi, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false); return; }   /* sál 6: jedna souvislá vodorovná příčka přes celou skleněnou stěnu */
     box(lo, p.c - DOOR2 / 2, zb - 0.1, zb + 0.1, 0, H, concrete, true);
     box(p.c + DOOR2 / 2, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true);
     box(p.c - DOOR2 / 2, p.c + DOOR2 / 2, zb - 0.1, zb + 0.1, DOORH, H, concrete, false);
