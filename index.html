@@ -44,7 +44,7 @@
 <canvas id="c"></canvas>
 
 <div class="bar">
-  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 21 obrazů</span></div>
+  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 29 obrazů</span></div>
   <button class="btn" id="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
 </div>
 
@@ -88,6 +88,7 @@
      beside: 10412 = obraz se pověsí vedle obrazu s tímto číslem v odstupu 120 cm (sál, stěna i poloha se převezmou).
      series: true = obraz patří do série s obrazem v „beside“ → odstup 90 cm.
      gap: 30 = vlastní odstup v cm (např. díly jednoho vícedílného obrazu); nolabel: true = díl bez vlastního štítku s QR kódem.
+     spot: { x, z, nx, nz } = obraz mimo stěnu sálu (např. na černé kostce v sále 8), x/z je přední plocha, nx/nz směr, kam obraz hledí.
      dy: posun dílu nahoru/dolů v cm; nolamp: true = díl bez lampy; lamp: { dx, top, w } (cm) = jedna lampa posunutá nad celý vícedílný obraz.
      spain: true = obraz je k dispozici jen ve Španělsku (vlaječka pod QR kódem + věta v informacích).
      fly: motýli mimo plátno (průhledný obrázek; x, y, w, h v cm od středu obrazu, y nahoru).
@@ -107,7 +108,7 @@
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10396, title: 'Klid v pohybu', w: 80, h: 80, beside: 10397, series: true, sold: false, img: 'obrazy/klid-v-pohybu.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10370, title: 'Čas', w: 120, h: 120, room: 9, wall: 'W', at: -2.05, sold: false, img: 'obrazy/cas.jpg', audio: '',
+    { id: 10370, title: 'Čas', w: 120, h: 120, room: 6, wall: 'W', at: -2.05, sold: false, img: 'obrazy/cas.jpg', audio: '',
     fly: { img: 'obrazy/cas-motyli.png', x: 4.1, y: 5.7, w: 150.2, h: 160.8 },
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10372, title: 'Prostor', w: 120, h: 120, beside: 10370, series: true, sold: false, img: 'obrazy/prostor.jpg', audio: '',
@@ -154,6 +155,28 @@
     { id: '10379-11', title: 'Bez hranic', w: 27, h: 27, room: 3, wall: 'W', at: -1.785, dy: -37, nolabel: true, nolamp: true, sold: true, img: 'obrazy/bez-hranic-11.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10379, title: 'Bez hranic', w: 27, h: 27, room: 3, wall: 'W', at: -2.155, dy: -37, lamp: { dx: -55.5, top: 87.5, w: 138 }, fly: { img: 'obrazy/bez-hranic-motyli.png', x: -55.6, y: 53.2, w: 179.3, h: 96.5 }, sold: true, img: 'obrazy/bez-hranic-12.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    /* sál 8: levá (západní) černá kostka, jižní strana (Wall street + New York jako série); obraz o 15 cm níž, aby lampa nepřečnívala nad kostku */
+    { id: 10279, title: 'Wall street', w: 100, h: 80, room: 8, spot: { x: -21.1, z: -9.75, nx: 0, nz: 1 }, dy: -15, sold: true, img: 'obrazy/wall-street.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10380, title: 'New York', w: 60, h: 80, beside: 10279, series: true, sold: true, img: 'obrazy/new-york.jpg', audio: '',
+      fly: { img: 'obrazy/new-york-motyli.png', x: -2.4, y: 21.0, w: 71.5, h: 58.1 },
+      s: { cz: '', en: '', es: '', ar: '' } },
+    /* sál 8: pravá (východní) černá kostka, západní strana; obraz o 25 cm níž, aby lampa nepřečnívala nad kostku */
+    { id: 10349, title: 'Tíha', w: 150, h: 100, room: 8, spot: { x: -11.4, z: -11.15, nx: -1, nz: 0 }, dy: -25, sold: true, img: 'obrazy/tiha.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    /* sál 8: pravá černá kostka, jižní strana; obraz o 10 cm níž, aby lampa nepřečnívala nad kostku */
+    { id: 10287, title: 'The Golden Boy', w: 100, h: 70, room: 8, spot: { x: -9.95, z: -9.75, nx: 0, nz: 1 }, dy: -10, sold: true, img: 'obrazy/the-golden-boy.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    /* sál 8: levá černá kostka, západní strana; obraz o 10 cm níž, aby lampa nepřečnívala nad kostku */
+    { id: 10321, title: 'NEJSME VŠECHNY STEJNÉ,...', w: 100, h: 70, room: 8, spot: { x: -21.8, z: -11.15, nx: -1, nz: 0 }, dy: -10, sold: true, img: 'obrazy/nejsme-vsechny-stejne.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    /* sál 8S: série Havel (IDENTITA, NADĚJE, VÍTĚZSTVÍ – dohromady písmeno H) */
+    { id: 10318, title: 'IDENTITA', w: 100, h: 150, room: 8, wall: 'N', at: -2.15, sold: true, img: 'obrazy/identita.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10315, title: 'NADĚJE', w: 150, h: 100, beside: 10318, series: true, sold: false, img: 'obrazy/nadeje.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10317, title: 'VÍTĚZSTVÍ', w: 100, h: 150, beside: 10315, series: true, sold: false, img: 'obrazy/vitezstvi.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 2, wall: 'W', at: 0.05, sold: false, spain: true, img: 'obrazy/liberte.jpg', audio: '',
     fly: { img: 'obrazy/liberte-motyli.png', x: -27.3, y: 71.3, w: 98.0, h: 55.8 },
@@ -515,7 +538,7 @@
     if (r.n === 4 || r.n === 5) rugSet(r.cx, r.cz, 2.1);
     if (r.n === 8) {
       rugSet(r.cx, r.cz, 2.8);
-      [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.25, r.cx + dx + 1.25, r.cz - 1.25, r.cz + 1.25, 2.0, black); });
+      [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.6, r.cx + dx + 1.6, r.cz - 1.25, r.cz + 1.25, 2.0, black); });   /* černé kostky 3,2 × 2,5 m (na jižní straně levé kostky visí série Wall street + New York) */
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
     /* černé kolejnice s bodovkami */
@@ -554,6 +577,7 @@
   stripes([[-14, 3.85], [-15.5, 4.9], [-16.65, 6.4], [-16.65, 8.2]]);
   function wallInfo(p) {
     var r = roomByN(p.room), o, gx, gz;
+    if (p.spot) return { gx: p.spot.x, gz: p.spot.z, nx: p.spot.nx, nz: p.spot.nz, lv: 0, maxD: p.spot.maxD || 3.5 };   /* spot: obraz mimo stěnu sálu (např. na černé kostce) */
     if (p.wall === 'N') { gx = r.cx + p.at; o = roomAtPoint(gx, r.z - 0.3) ? 0.1 : 0; return { gx: gx, gz: r.z + o, nx: 0, nz: 1, lv: 0, maxD: r.d - 1.5 }; }
     if (p.wall === 'S') { gx = r.cx + p.at; o = roomAtPoint(gx, r.z + r.d + 0.3) ? 0.1 : 0; return { gx: gx, gz: r.z + r.d - o, nx: 0, nz: -1, lv: 0, maxD: r.d - 1.5 }; }
     if (p.wall === 'W') { gz = r.cz + p.at; o = roomAtPoint(r.x - 0.3, gz) ? 0.1 : 0; return { gx: r.x + o, gz: gz, nx: 1, nz: 0, lv: 0, maxD: r.w - 1.5 }; }
@@ -722,7 +746,12 @@
   PAINTINGS.forEach(function (p) {
     if (!p.beside) return;
     var q = null; PAINTINGS.forEach(function (o) { if (o.id === p.beside) q = o; });
-    if (q) { p.room = q.room; p.wall = q.wall; p.at = q.at + q.w / 200 + (p.gap != null ? p.gap / 100 : (p.series ? 0.9 : 1.2)) + p.w / 200; }
+    if (q) {
+      var step = q.w / 200 + (p.gap != null ? p.gap / 100 : (p.series ? 0.9 : 1.2)) + p.w / 200;
+      p.room = q.room;
+      if (q.spot) { p.spot = { x: q.spot.x + step * q.spot.nz, z: q.spot.z - step * q.spot.nx, nx: q.spot.nx, nz: q.spot.nz, maxD: q.spot.maxD }; if (p.dy == null) p.dy = q.dy; }   /* vedle obrazu na kostce */
+      else { p.wall = q.wall; p.at = q.at + step; }
+    }
   });
   /* série: lampy nad všemi obrazy série jsou ve stejné výšce (podle nejvyššího obrazu série) */
   PAINTINGS.forEach(function (p) {
