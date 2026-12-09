@@ -387,22 +387,9 @@
     for (i = 0; i <= 512; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
     skytex = new THREE.CanvasTexture(cv); skytex.encoding = THREE.sRGBEncoding; return skytex;
   }
-  /* okno přes celou horní stěnu šachty (stejné jako střešní okno: obloha s mřížkou, tenký tmavý rám a příčka uprostřed) */
-  function shaftWindow(x, zb, dir, pw, pd) {
-    var SH = 2.5, t = 0.07, z0 = Math.min(zb, zb + dir * 0.1), z1 = Math.max(zb, zb + dir * 0.1);
-    var tx = skyTexture().clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1, SH / pd);
-    var pl = new THREE.Mesh(new THREE.PlaneGeometry(pw, SH), new THREE.MeshBasicMaterial({ map: tx }));
-    pl.position.set(x, H + SH / 2, zb + dir * 0.006); if (dir < 0) pl.rotation.y = Math.PI; scene.add(pl);
-    box(x - pw / 2, x + pw / 2, z0, z1, H + SH - t, H + SH, black, false);
-    box(x - pw / 2, x + pw / 2, z0, z1, H, H + t, black, false);
-    box(x - pw / 2, x - pw / 2 + t, z0, z1, H, H + SH, black, false);
-    box(x + pw / 2 - t, x + pw / 2, z0, z1, H, H + SH, black, false);
-    box(x - t / 2, x + t / 2, z0, z1, H, H + SH, black, false);
-  }
-  /* střešní okno jako světelná šachta: světle šedé horní stěny, modrá obloha, tenký tmavý rám, světelná skvrna na betonu; v sálech 1–3 je severní a jižní horní stěna celá prosklená */
-  function skyLight(x, z, pw, pd, n) {
+  /* střešní okno jako světelná šachta: světle šedé horní stěny, modrá obloha, tenký tmavý rám, světelná skvrna na betonu */
+  function skyLight(x, z, pw, pd) {
     var SH = 2.5, ox = 0.8, oz = 1.0, wm = new THREE.MeshLambertMaterial({ color: 0xc2c2c0 });
-    if (n >= 1 && n <= 3) { shaftWindow(x, z - pd / 2, 1, pw, pd); shaftWindow(x, z + pd / 2, -1, pw, pd); }
     box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z - pd / 2 - 0.05, z - pd / 2, H, H + SH, wm, false);
     box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z + pd / 2, z + pd / 2 + 0.05, H, H + SH, wm, false);
     box(x - pw / 2 - 0.05, x - pw / 2, z - pd / 2, z + pd / 2, H, H + SH, wm, false);
@@ -546,7 +533,7 @@
     csh.holes.push(hp);
     var ce = new THREE.Mesh(new THREE.ShapeGeometry(csh), concrete);
     ce.rotation.x = Math.PI / 2; ce.position.set(r.cx, H, r.cz); scene.add(ce);
-    skyLight(r.cx, r.cz, WPW, WPD, r.n);
+    skyLight(r.cx, r.cz, WPW, WPD);
     /* sezení a koberce */
     if (r.n === 1) benchZ(r.cx + 2.0, r.cz, 2.6, seatBlack);   /* lavice stranou od pruhů na podlaze, střed sálu zůstává volný pro chůzi */
     if (r.n === 3) benchZ(r.cx + 2.0, r.cz, 2.6, seatGrey);
