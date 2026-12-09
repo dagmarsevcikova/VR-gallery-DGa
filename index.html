@@ -44,7 +44,7 @@
 <canvas id="c"></canvas>
 
 <div class="bar">
-  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 21 obrazů</span></div>
+  <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 22 obrazů</span></div>
   <button class="btn" id="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
 </div>
 
@@ -88,6 +88,7 @@
      beside: 10412 = obraz se pověsí vedle obrazu s tímto číslem v odstupu 120 cm (sál, stěna i poloha se převezmou).
      series: true = obraz patří do série s obrazem v „beside“ → odstup 90 cm.
      gap: 30 = vlastní odstup v cm (např. díly jednoho vícedílného obrazu); nolabel: true = díl bez vlastního štítku s QR kódem.
+     spot: { x, z, nx, nz } = obraz mimo stěnu sálu (např. na černé kostce v sále 8), x/z je přední plocha, nx/nz směr, kam obraz hledí.
      dy: posun dílu nahoru/dolů v cm; nolamp: true = díl bez lampy; lamp: { dx, top, w } (cm) = jedna lampa posunutá nad celý vícedílný obraz.
      spain: true = obraz je k dispozici jen ve Španělsku (vlaječka pod QR kódem + věta v informacích).
      fly: motýli mimo plátno (průhledný obrázek; x, y, w, h v cm od středu obrazu, y nahoru).
@@ -154,6 +155,9 @@
     { id: '10379-11', title: 'Bez hranic', w: 27, h: 27, room: 3, wall: 'W', at: -1.785, dy: -37, nolabel: true, nolamp: true, sold: true, img: 'obrazy/bez-hranic-11.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10379, title: 'Bez hranic', w: 27, h: 27, room: 3, wall: 'W', at: -2.155, dy: -37, lamp: { dx: -55.5, top: 87.5, w: 138 }, fly: { img: 'obrazy/bez-hranic-motyli.png', x: -55.6, y: 53.2, w: 179.3, h: 96.5 }, sold: true, img: 'obrazy/bez-hranic-12.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    /* sál 8: levá (západní) černá kostka, jižní strana; obraz o 15 cm níž, aby lampa nepřečnívala nad kostku */
+    { id: 10279, title: 'Wall street', w: 100, h: 80, room: 8, spot: { x: -20.35, z: -9.75, nx: 0, nz: 1 }, dy: -15, sold: true, img: 'obrazy/wall-street.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10409, title: 'LIBERTÉ', w: 100, h: 160, room: 2, wall: 'W', at: 0.05, sold: false, spain: true, img: 'obrazy/liberte.jpg', audio: '',
     fly: { img: 'obrazy/liberte-motyli.png', x: -27.3, y: 71.3, w: 98.0, h: 55.8 },
@@ -554,6 +558,7 @@
   stripes([[-14, 3.85], [-15.5, 4.9], [-16.65, 6.4], [-16.65, 8.2]]);
   function wallInfo(p) {
     var r = roomByN(p.room), o, gx, gz;
+    if (p.spot) return { gx: p.spot.x, gz: p.spot.z, nx: p.spot.nx, nz: p.spot.nz, lv: 0, maxD: p.spot.maxD || 3.5 };   /* spot: obraz mimo stěnu sálu (např. na černé kostce) */
     if (p.wall === 'N') { gx = r.cx + p.at; o = roomAtPoint(gx, r.z - 0.3) ? 0.1 : 0; return { gx: gx, gz: r.z + o, nx: 0, nz: 1, lv: 0, maxD: r.d - 1.5 }; }
     if (p.wall === 'S') { gx = r.cx + p.at; o = roomAtPoint(gx, r.z + r.d + 0.3) ? 0.1 : 0; return { gx: gx, gz: r.z + r.d - o, nx: 0, nz: -1, lv: 0, maxD: r.d - 1.5 }; }
     if (p.wall === 'W') { gz = r.cz + p.at; o = roomAtPoint(r.x - 0.3, gz) ? 0.1 : 0; return { gx: r.x + o, gz: gz, nx: 1, nz: 0, lv: 0, maxD: r.w - 1.5 }; }
