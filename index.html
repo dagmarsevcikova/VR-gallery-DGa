@@ -387,38 +387,22 @@
     for (i = 0; i <= 512; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
     skytex = new THREE.CanvasTexture(cv); skytex.encoding = THREE.sRGBEncoding; return skytex;
   }
-  /* obloha s mraky pro okna v horních stěnách světelné šachty (bez mřížky) */
-  var winSkyTex = null;
-  function windowSkyTexture() {
-    if (winSkyTex) return winSkyTex;
-    var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 470;
-    var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 470), r = rng(11), i, x, y, s, rg;
-    gr.addColorStop(0, '#3f7fc4'); gr.addColorStop(1, '#b4d7f4');
-    g.fillStyle = gr; g.fillRect(0, 0, 1024, 470);
-    for (i = 0; i < 26; i++) {
-      x = r() * 1024; y = 70 + r() * 330; s = 40 + r() * 90;
-      g.save(); g.translate(x, y); g.scale(1.9, 0.75);
-      rg = g.createRadialGradient(0, 0, 0, 0, 0, s);
-      rg.addColorStop(0, 'rgba(255,255,255,0.9)'); rg.addColorStop(0.55, 'rgba(255,255,255,0.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = rg; g.fillRect(-s, -s, s * 2, s * 2); g.restore();
-    }
-    winSkyTex = new THREE.CanvasTexture(cv); winSkyTex.encoding = THREE.sRGBEncoding; return winSkyTex;
+  /* okno přes celou horní stěnu šachty (stejné jako střešní okno: obloha s mřížkou, tenký tmavý rám a příčka uprostřed) */
+  function shaftWindow(x, zb, dir, pw, pd) {
+    var SH = 2.5, t = 0.07, z0 = Math.min(zb, zb + dir * 0.1), z1 = Math.max(zb, zb + dir * 0.1);
+    var tx = skyTexture().clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1, SH / pd);
+    var pl = new THREE.Mesh(new THREE.PlaneGeometry(pw, SH), new THREE.MeshBasicMaterial({ map: tx }));
+    pl.position.set(x, H + SH / 2, zb + dir * 0.006); if (dir < 0) pl.rotation.y = Math.PI; scene.add(pl);
+    box(x - pw / 2, x + pw / 2, z0, z1, H + SH - t, H + SH, black, false);
+    box(x - pw / 2, x + pw / 2, z0, z1, H, H + t, black, false);
+    box(x - pw / 2, x - pw / 2 + t, z0, z1, H, H + SH, black, false);
+    box(x + pw / 2 - t, x + pw / 2, z0, z1, H, H + SH, black, false);
+    box(x - t / 2, x + t / 2, z0, z1, H, H + SH, black, false);
   }
-  /* nenápadné okno s oblohou v horní stěně šachty: zb = líc stěny, dir = směr do šachty (+1 / -1) */
-  function shaftWindow(x, zb, dir) {
-    var WW = 2.4, WH = 1.05, yc = H + 1.3, f = 0.035, zf = zb + dir * 0.006;
-    var pl = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: windowSkyTexture() }));
-    pl.position.set(x, yc, zf); if (dir < 0) pl.rotation.y = Math.PI; scene.add(pl);
-    var z0 = Math.min(zb, zb + dir * 0.03), z1 = Math.max(zb, zb + dir * 0.03);
-    box(x - WW / 2 - f, x + WW / 2 + f, z0, z1, yc + WH / 2, yc + WH / 2 + f, black, false);
-    box(x - WW / 2 - f, x + WW / 2 + f, z0, z1, yc - WH / 2 - f, yc - WH / 2, black, false);
-    box(x - WW / 2 - f, x - WW / 2, z0, z1, yc - WH / 2, yc + WH / 2, black, false);
-    box(x + WW / 2, x + WW / 2 + f, z0, z1, yc - WH / 2, yc + WH / 2, black, false);
-  }
-  /* střešní okno jako světelná šachta: světle šedé horní stěny, modrá obloha, tenký tmavý rám, světelná skvrna na betonu; v sálech 1–3 okna s oblohou v severní a jižní horní stěně */
+  /* střešní okno jako světelná šachta: světle šedé horní stěny, modrá obloha, tenký tmavý rám, světelná skvrna na betonu; v sálech 1–3 je severní a jižní horní stěna celá prosklená */
   function skyLight(x, z, pw, pd, n) {
     var SH = 2.5, ox = 0.8, oz = 1.0, wm = new THREE.MeshLambertMaterial({ color: 0xc2c2c0 });
-    if (n >= 1 && n <= 3) { shaftWindow(x, z - pd / 2, 1); shaftWindow(x, z + pd / 2, -1); }
+    if (n >= 1 && n <= 3) { shaftWindow(x, z - pd / 2, 1, pw, pd); shaftWindow(x, z + pd / 2, -1, pw, pd); }
     box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z - pd / 2 - 0.05, z - pd / 2, H, H + SH, wm, false);
     box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z + pd / 2, z + pd / 2 + 0.05, H, H + SH, wm, false);
     box(x - pw / 2 - 0.05, x - pw / 2, z - pd / 2, z + pd / 2, H, H + SH, wm, false);
