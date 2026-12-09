@@ -544,9 +544,11 @@
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
     /* černé kolejnice s bodovkami */
-    if (r.n !== 6) [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z) {   /* sál 6: nad skleněnými stěnami bez kolejnic a světel */
-      box(r.x + 0.5, r.x + r.w - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
-      for (k = r.x + 1.6; k < r.x + r.w - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
+    if (r.n !== 6) [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z, si) {   /* sál 6: nad skleněnými stěnami bez kolejnic a světel */
+      var rx0 = r.x;
+      if ((r.n === 8 && si === 1) || (r.n === 9 && si === 0)) rx0 = XE[1];   /* sály 8 a 9: kolejnice u skleněné stěny do sálu 6 jen nad plnou zdí (od sálu 4) */
+      box(rx0 + 0.5, r.x + r.w - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
+      for (k = rx0 + 1.6; k < r.x + r.w - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
     });
     [r.x + 1.0, r.x + r.w - 1.0].forEach(function (x) {
       box(x - 0.012, x + 0.012, r.z + 0.5, r.z + r.d - 0.5, H - 0.04, H - 0.015, black, false);
