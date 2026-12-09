@@ -477,7 +477,7 @@
     dw = dw || DOOR;   /* šířka průchodu (sály 1–2–3: 250 cm, sály 6/8 a 6/9: 290 cm); c = null → sklo bez průchodu */
     var segs = c === null ? [[x0, x1]] : [[x0, c - dw / 2], [c + dw / 2, x1]], i, j, a, b, n, px, gp;
     for (i = 0; i < segs.length; i++) {
-      a = segs[i][0]; b = segs[i][1]; n = panes || Math.max(1, Math.round((b - a) / 1.4));   /* panes: pevný počet tabulí (sál 7: 4 tabule, bez vodorovné příčky) */
+      a = segs[i][0]; b = segs[i][1]; n = panes ? (b - a > 2 ? panes : 1) : Math.max(1, Math.round((b - a) / 1.4));   /* panes: pevný počet tabulí bez vodorovné příčky (sál 7: 4 tabule, sál 6: 5 tabulí = 4 dělící příčky) */
       gp = new THREE.Mesh(new THREE.PlaneGeometry(b - a, H), glassMat); gp.position.set((a + b) / 2, H / 2, zb); scene.add(gp);
       for (j = 0; j <= n; j++) { px = a + (b - a) * j / n; box(px - 0.03, px + 0.03, zb - 0.05, zb + 0.05, 0, H, black, false); }
       if (!panes) box(a, b, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
@@ -492,7 +492,7 @@
   function sharedZ(zb, lo, hi, A, B) {
     var p = findPass(A.n, B.n, lo, hi);
     if (!p) { box(lo, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true); return; }
-    if (p.glass) { glassWall(zb, lo, hi, p.c, p.wide ? DOOR2 : DOOR); return; }
+    if (p.glass) { glassWall(zb, lo, hi, p.c, p.wide ? DOOR2 : DOOR, p.wide ? 5 : 0); if (p.wide) box(lo, hi, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false); return; }   /* sál 6: jedna souvislá vodorovná příčka přes celou skleněnou stěnu */
     box(lo, p.c - DOOR2 / 2, zb - 0.1, zb + 0.1, 0, H, concrete, true);
     box(p.c + DOOR2 / 2, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true);
     box(p.c - DOOR2 / 2, p.c + DOOR2 / 2, zb - 0.1, zb + 0.1, DOORH, H, concrete, false);
@@ -544,9 +544,11 @@
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
     /* černé kolejnice s bodovkami */
-    [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z) {
-      box(r.x + 0.5, r.x + r.w - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
-      for (k = r.x + 1.6; k < r.x + r.w - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
+    if (r.n !== 6) [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z, si) {   /* sál 6: nad skleněnými stěnami bez kolejnic a světel */
+      var rx0 = r.x;
+      if ((r.n === 8 && si === 1) || (r.n === 9 && si === 0)) rx0 = XE[1];   /* sály 8 a 9: kolejnice u skleněné stěny do sálu 6 jen nad plnou zdí (od sálu 4) */
+      box(rx0 + 0.5, r.x + r.w - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
+      for (k = rx0 + 1.6; k < r.x + r.w - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
     });
     [r.x + 1.0, r.x + r.w - 1.0].forEach(function (x) {
       box(x - 0.012, x + 0.012, r.z + 0.5, r.z + r.d - 0.5, H - 0.04, H - 0.015, black, false);
