@@ -387,9 +387,9 @@
     for (i = 0; i <= 512; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
     skytex = new THREE.CanvasTexture(cv); skytex.encoding = THREE.sRGBEncoding; return skytex;
   }
-  /* střešní okno jako světelná šachta: bílé stěny, modrá obloha, tenký tmavý rám, světelná skvrna na betonu */
+  /* střešní okno jako světelná šachta: světle šedé horní stěny, modrá obloha, tenký tmavý rám, světelná skvrna na betonu */
   function skyLight(x, z, pw, pd) {
-    var SH = 2.5, ox = 0.8, oz = 1.0, wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    var SH = 2.5, ox = 0.8, oz = 1.0, wm = new THREE.MeshLambertMaterial({ color: 0xc2c2c0 });
     box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z - pd / 2 - 0.05, z - pd / 2, H, H + SH, wm, false);
     box(x - pw / 2 - 0.05, x + pw / 2 + 0.05, z + pd / 2, z + pd / 2 + 0.05, H, H + SH, wm, false);
     box(x - pw / 2 - 0.05, x - pw / 2, z - pd / 2, z + pd / 2, H, H + SH, wm, false);
