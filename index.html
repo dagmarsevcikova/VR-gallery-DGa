@@ -860,6 +860,16 @@
     m.position.set((x0 + x1) / 2, H / 2, r5.z + 0.006); scene.add(m);
   })();
 
+  /* ---------- stěna 4S: uvítací obrázek Welcome přes celou stěnu ---------- */
+  (function () {
+    var r4 = roomByN(4); if (!r4) return;
+    var x0 = r4.x + 0.1, x1 = r4.x + r4.w - 0.1;
+    var mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    new THREE.TextureLoader().load('obrazy/uvod-4s.jpg', function (t) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, H), mat);
+    m.position.set((x0 + x1) / 2, H / 2, r4.z + 0.106); scene.add(m);   /* vnitřní zeď je 20 cm silná */
+  })();
+
   /* ---------- černé stěny s textem: úvodní (sál 1) a sál 6 ---------- */
   var AUTHOR_PHOTO = 'obrazy/autorka.jpg', BANNER_IMG = 'obrazy/uvod-banner.jpg', SIGNATURE_IMG = 'obrazy/podpis.png', LOGO_IMG = 'obrazy/logo-bile.png';
   var INSTAGRAM_URL = '';   /* sem přijde odkaz na Instagram – pak se vedle prvního QR kódu objeví druhý */
