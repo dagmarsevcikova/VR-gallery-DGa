@@ -850,6 +850,16 @@
     views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
   });
 
+  /* ---------- sál 5, severní stěna (5S): pás s logem DGA a textem „Každý obraz vypráví svůj vlastní příběh“ od kraje ke kraji ---------- */
+  (function () {
+    var r5 = roomByN(5); if (!r5) return;
+    var x0 = r5.x + 0.1, x1 = r5.x + r5.w - 0.1, bw = x1 - x0, bh = bw * 166 / 1592;
+    var mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    new THREE.TextureLoader().load('obrazy/banner-5s.jpg', function (t) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat);
+    m.position.set((x0 + x1) / 2, ART_Y, r5.z + 0.006); scene.add(m);
+  })();
+
   /* ---------- černé stěny s textem: úvodní (sál 1) a sál 6 ---------- */
   var AUTHOR_PHOTO = 'obrazy/autorka.jpg', BANNER_IMG = 'obrazy/uvod-banner.jpg', SIGNATURE_IMG = 'obrazy/podpis.png', LOGO_IMG = 'obrazy/logo-bile.png';
   var INSTAGRAM_URL = '';   /* sem přijde odkaz na Instagram – pak se vedle prvního QR kódu objeví druhý */
