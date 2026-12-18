@@ -79,7 +79,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
-(function () {
+function vrStart(EXTRA) {
   'use strict';
 
   /* ------------------------------------------------------------------
@@ -262,6 +262,16 @@
       fly: { img: 'obrazy/vasen-motyli.png', x: 12.3, y: 44.9, w: 107.4, h: 43.8 },
       s: { cz: '', en: '', es: '', ar: '' } }
   ];
+  /* Obrazy zadané v administraci webu (www.dagmarsevcikova.cz/vr.json): sál a stěnu vybírá Dáša v administraci.
+     Obraz, který už je výše v seznamu, se z webu nebere (platí údaje tady). */
+  (EXTRA || []).forEach(function (e) {
+    if (!e || !e.id || !e.img) return;
+    for (var i = 0; i < PAINTINGS.length; i++) if (String(PAINTINGS[i].id) === String(e.id)) return;
+    var p = { id: e.id, title: e.title, titles: e.titles || null, w: +e.w, h: +e.h, room: +e.room, wall: e.wall || 'N', sold: !!e.sold,
+      img: e.img, cors: true, web: true, audio: '', audios: e.audio || {}, s: e.s || { cz: '', en: '', es: '', ar: '' } };
+    if (e.beside) { p.beside = e.beside; if (e.series) p.series = true; } else p.auto = true;
+    PAINTINGS.push(p);
+  });
 
   var D = 11, H = 3.0, DOOR = 2.5, DOOR2 = 2.9, DOORH = 2.4, FH = 0, EYE = 1.6, ART_Y = 1.45, M = 0.45;
   /* PŮDORYS – mřížka: sloupce (západ → východ) 11 | 11 | 8 | 11 | 11 m, řady (sever → jih) 3 × 11 m.
@@ -287,6 +297,8 @@
     { a: 6, b: 8, ax: 'z', k: -5.5, c: -16.65, glass: true, wide: true }, { a: 6, b: 9, ax: 'z', k: 5.5, c: -16.65, glass: true, wide: true }
   ];
   function roomByN(n) { for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].n === n) return ROOMS[i]; return null; }
+  /* obraz z webu v sále, který ve VR ještě není (např. 10, 11), se zatím nezobrazí */
+  for (var wi = PAINTINGS.length - 1; wi >= 0; wi--) if (PAINTINGS[wi].web && !PAINTINGS[wi].beside && !roomByN(PAINTINGS[wi].room)) PAINTINGS.splice(wi, 1);
   var PASS = PASS_ALL.filter(function (p) { return roomByN(p.a) && roomByN(p.b); });
   PASS.forEach(function (p) { p.x = p.ax === 'z' ? p.c : p.k; p.z = p.ax === 'z' ? p.k : p.c; });
   function cellRoom(c, r) {
@@ -682,6 +694,7 @@
     m[4].visible = false; m[5].visible = false;
     if (!p.img) return m;
     var im = new Image();
+    if (p.cors) im.crossOrigin = 'anonymous';
     im.onload = function () {
       var iw = im.naturalWidth, ih = im.naturalHeight, d = 3, o = Math.round(Math.min(iw, ih) * 0.006) + 2;
       function mk(sx, sy, sw, sh, cw, ch, mi) {
@@ -720,6 +733,7 @@
   /* fotka obrazu: načte se, zmenší na nejvýš 1400 px a teprve potom se dá na plátno (do té doby je plátno světle šedé) */
   function loadPhoto(p, mat) {
     var im = new Image();
+    if (p.cors) im.crossOrigin = 'anonymous';   /* fotka z webu dagmarsevcikova.cz */
     im.onload = function () {
       var sc = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
       cv.width = Math.max(1, Math.round(im.naturalWidth * sc)); cv.height = Math.max(1, Math.round(im.naturalHeight * sc));
@@ -835,16 +849,32 @@
   var clickables = floors.slice(), views = [];
 
   /* beside: id obrazu → tento obraz se pověsí vedle něj v odstupu 120 cm, u série (series: true) 90 cm (stejný sál a stěna) */
-  PAINTINGS.forEach(function (p) {
+  function hangBeside(p) {
     if (!p.beside) return;
-    var q = null; PAINTINGS.forEach(function (o) { if (o.id === p.beside) q = o; });
+    var q = null; PAINTINGS.forEach(function (o) { if (String(o.id) === String(p.beside)) q = o; });
     if (q) {
       var step = q.w / 200 + (p.gap != null ? p.gap / 100 : (p.series ? 0.9 : 1.2)) + p.w / 200;
       p.room = q.room;
       if (q.spot) { p.spot = { x: q.spot.x + step * q.spot.nz, z: q.spot.z - step * q.spot.nx, nx: q.spot.nx, nz: q.spot.nz, maxD: q.spot.maxD }; if (p.dy == null) p.dy = q.dy; }   /* vedle obrazu na kostce */
       else { p.wall = q.wall; p.at = q.at + step; }
-    }
+    } else if (p.web) { p.auto = true; delete p.beside; }   /* soused z webu chybí → na konec stěny */
+  }
+  PAINTINGS.forEach(function (p) { if (!p.web) hangBeside(p); });
+  /* obrazy z webu bez souseda: na konec zvolené stěny s mezerou 120 cm; když se tam nevejdou, na začátek; prázdná stěna = uprostřed */
+  PAINTINGS.forEach(function (p) {
+    if (!p.auto) return;
+    var r = roomByN(p.room), len = (p.wall === 'N' || p.wall === 'S') ? r.w : r.d, hw = p.w / 200, maxR = null, minL = null;
+    PAINTINGS.forEach(function (o) {
+      if (o === p || o.room !== p.room || o.wall !== p.wall || o.spot || o.at == null) return;
+      var oR = o.at + o.w / 200, oL = o.at - o.w / 200;
+      if (maxR === null || oR > maxR) maxR = oR;
+      if (minL === null || oL < minL) minL = oL;
+    });
+    if (maxR === null) { p.at = 0; return; }
+    p.at = maxR + 1.2 + hw;   /* stejně jako beside: 120 cm od okraje k okraji */
+    if (p.at + hw + 0.6 > len / 2 && minL - 1.2 - 2 * hw - 0.6 >= -len / 2) p.at = minL - 1.2 - hw;
   });
+  PAINTINGS.forEach(function (p) { if (p.web) hangBeside(p); });
   /* série: lampy nad všemi obrazy série jsou ve stejné výšce (podle nejvyššího obrazu série) */
   PAINTINGS.forEach(function (p) {
     var root = p, k = 0;
@@ -1259,6 +1289,11 @@
     var s = curP && curP.s && curP.s[l];
     var cp = document.getElementById('cp');
     cp.textContent = (s || WAIT[l]) + (curP && curP.spain ? '\n\n' + SPAIN[l] : ''); cp.dir = l === 'ar' ? 'rtl' : 'ltr';
+    if (curP && curP.titles) document.getElementById('ct').textContent = curP.titles[l] || curP.title;
+    if (curP && curP.audios) {   /* obraz z webu: nahrávka v každém jazyce zvlášť */
+      au.pause();
+      if (curP.audios[l]) { au.src = curP.audios[l]; au.style.display = 'block'; } else { au.removeAttribute('src'); au.style.display = 'none'; }
+    }
     Array.prototype.forEach.call(flagsEl.children, function (b) { b.classList.toggle('on', b.getAttribute('data-l') === l); });
   }
   Array.prototype.forEach.call(flagsEl.children, function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-l')); }); });
@@ -1269,7 +1304,8 @@
     document.getElementById('csold').style.display = p.sold ? 'block' : 'none';
     flagsEl.style.display = 'flex'; setLang('cz');
     au.pause();
-    if (p.audio) { au.src = p.audio; au.style.display = 'block'; } else { au.removeAttribute('src'); au.style.display = 'none'; }
+    if (p.audios) setLang('cz');
+    else if (p.audio) { au.src = p.audio; au.style.display = 'block'; } else { au.removeAttribute('src'); au.style.display = 'none'; }
     card.style.display = 'block';
   }
   function hideCard() { card.style.display = 'none'; au.pause(); }
@@ -1443,6 +1479,20 @@
   }
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); reportProblem('Grafika prohlížeče se zastavila (málo paměti). Obnovte stránku klávesou F5.'); });
   requestAnimationFrame(frame);
+}
+/* Start: nejdřív si stáhne obrazy zadané v administraci webu; když web neodpoví do 5 s, galerie se spustí bez nich. */
+(function () {
+  var started = false;
+  function go(list) { if (started) return; started = true; vrStart(list); }
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'https://www.dagmarsevcikova.cz/vr.json');
+    x.timeout = 5000;
+    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} go(d && d.paintings ? d.paintings : []); };
+    x.onerror = x.ontimeout = function () { go([]); };
+    x.send();
+    setTimeout(function () { go([]); }, 6000);
+  } catch (e) { go([]); }
 })();
 </script>
 </body>
