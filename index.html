@@ -120,15 +120,15 @@
     { id: 10374, title: 'Energie', w: 120, h: 120, beside: 10372, series: true, sold: false, img: 'obrazy/energie.jpg', audio: '',
     fly: { img: 'obrazy/energie-motyli.png', x: 0.5, y: -2.3, w: 153.4, h: 163.6 },
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* sál 5Z: série uprostřed plné části zdi vedle průchodu do sálu 2, zleva Henry Ford, Winston Churchill, Steve Jobs (na stěně Z jde „beside“ doleva, proto řetěz od pravého obrazu) */
-    { id: 10361, title: 'Steve Jobs', w: 100, h: 100, room: 5, wall: 'W', at: -0.2, sold: false, img: 'obrazy/steve-jobs.jpg', audio: '',
+    /* sál 5J: série uprostřed stěny, zleva Henry Ford, Winston Churchill, Steve Jobs (na stěně J jde „beside“ doleva, proto řetěz od pravého obrazu) */
+    { id: 10361, title: 'Steve Jobs', w: 100, h: 100, room: 5, wall: 'S', at: -1.75, sold: false, img: 'obrazy/steve-jobs.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10358, title: 'Winston Churchill', w: 100, h: 100, beside: 10361, series: true, sold: false, img: 'obrazy/winston-churchill.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10357, title: 'Henry Ford', w: 100, h: 100, beside: 10358, series: true, sold: false, img: 'obrazy/henry-ford.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* sál 5S: dvojice uprostřed stěny (i se štítkem), zleva Vztah, Ticho v bouři */
-    { id: 10377, title: 'Vztah', w: 100, h: 100, room: 5, wall: 'N', at: -1.25, sold: false, img: 'obrazy/vztah.jpg', audio: '',
+    /* sál 5V: dvojice uprostřed plné části zdi vedle průchodu do sálu 7 (i se štítkem), zleva Vztah, Ticho v bouři */
+    { id: 10377, title: 'Vztah', w: 100, h: 100, room: 5, wall: 'E', at: 0.3, sold: false, img: 'obrazy/vztah.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10378, title: 'Ticho v bouři', w: 100, h: 100, beside: 10377, sold: false, img: 'obrazy/ticho-v-bouri.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
@@ -226,8 +226,8 @@
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10347, title: 'Akvárium', w: 40, h: 40, room: 7, wall: 'W', at: -0.325, dy: -35, lamp: { dx: -35, top: 90, w: 110 }, sold: false, img: 'obrazy/akvarium-4.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* sál 5J: série uprostřed stěny, zleva Stephen Hawking, Marilyn Monroe, Coco Chanel (na stěnách J a Z jde „beside“ doleva, proto řetěz od pravého obrazu) */
-    { id: 10339, title: 'Coco Chanel', w: 80, h: 110, room: 5, wall: 'S', at: -1.55, sold: false, img: 'obrazy/coco-chanel.jpg', audio: '',
+    /* sál 5Z: série uprostřed plné části zdi vedle průchodu do sálu 2, zleva Stephen Hawking, Marilyn Monroe, Coco Chanel (na stěnách J a Z jde „beside“ doleva, proto řetěz od pravého obrazu) */
+    { id: 10339, title: 'Coco Chanel', w: 80, h: 110, room: 5, wall: 'W', at: 0.0, sold: false, img: 'obrazy/coco-chanel.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10340, title: 'Marilyn Monroe', w: 80, h: 110, beside: 10339, series: true, sold: false, img: 'obrazy/marilyn-monroe.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
@@ -936,14 +936,14 @@
     views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
   });
 
-  /* ---------- sál 5, východní stěna (5V): plná část zdi vedle průchodu do sálu 7 s fotkou z pozadí a pásem s logem DGA a textem „Každý obraz vypráví svůj vlastní příběh“ ---------- */
+  /* ---------- sál 5, severní stěna (5S): celá stěna s fotkou z pozadí a pásem s logem DGA a textem „Každý obraz vypráví svůj vlastní příběh“ od kraje ke kraji ---------- */
   (function () {
     var r5 = roomByN(5); if (!r5) return;
-    var z0 = -2.4 + 0.1, z1 = r5.z + r5.d - 0.1, bw = z1 - z0, bh = H;   /* od průchodu do sálu 7 (z = -2,4) po roh; obrázek je oříznutý na poměr stran této plochy */
+    var x0 = r5.x + 0.1, x1 = r5.x + r5.w - 0.1, bw = x1 - x0, bh = H;   /* pozadí obrázku roztažené na celou stěnu, pás s textem ve výšce obrazů */
     var mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    new THREE.TextureLoader().load('obrazy/banner-5v.jpg', function (t) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
+    new THREE.TextureLoader().load('obrazy/banner-5s.jpg', function (t) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
     var m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat);
-    m.rotation.y = -Math.PI / 2; m.position.set(r5.x + r5.w - 0.106, H / 2, (z0 + z1) / 2); scene.add(m);
+    m.position.set((x0 + x1) / 2, H / 2, r5.z + 0.006); scene.add(m);
   })();
 
   /* ---------- stěna 4J: uvítací obrázek (Dagmar Sevcikova – The Art Gallery) přes celou stěnu ---------- */
