@@ -605,10 +605,32 @@
       [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.6, r.cx + dx + 1.6, r.cz - 1.25, r.cz + 1.25, 2.0, black); });   /* černé kostky 3,2 × 2,5 m (na jižní straně levé kostky visí série Wall street + New York) */
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
+    if (r.n === 9) {   /* bílá zeď ve tvaru lichoběžníku uprostřed jižní stěny (9J), otevřená ke stěně: dvě šikmé stěny (45°) a čelní stěna, každá 250 cm, výška až do stropu */
+      var tl = 2.5, td = tl / Math.SQRT2, tb = tl / 2, ta = tb + td, tt = 0.12, ts2 = tt * Math.SQRT2, tx = r.cx, tz = r.z + r.d, ts = new THREE.Shape();
+      ts.moveTo(-ta, 0); ts.lineTo(-tb, td); ts.lineTo(tb, td); ts.lineTo(ta, 0); ts.lineTo(ta - ts2, 0);
+      ts.lineTo(tb + tt - ts2, td - tt); ts.lineTo(-(tb + tt - ts2), td - tt); ts.lineTo(-(ta - ts2), 0); ts.closePath();
+      var tw = new THREE.Mesh(new THREE.ExtrudeGeometry(ts, { depth: H, bevelEnabled: false }), wallMat);
+      tw.rotation.x = -Math.PI / 2; tw.position.set(tx, 0, tz); scene.add(tw);
+      OBST.push({ x0: tx - tb, x1: tx + tb, z0: tz - td - 0.02, z1: tz - td + tt + 0.02 });
+      for (k = 0; k < 6; k++) { var to = (k + 0.5) * td / 6; [-1, 1].forEach(function (sd) { var cxk = tx + sd * (ta - to); OBST.push({ x0: cxk - 0.12, x1: cxk + 0.12, z0: tz - to - 0.12, z1: tz - to + 0.12 }); }); }
+    }
     /* černé kolejnice s bodovkami */
     if (r.n !== 6) [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z, si) {   /* sál 6: nad skleněnými stěnami bez kolejnic a světel */
       var rx0 = r.x;
       if ((r.n === 8 && si === 1) || (r.n === 9 && si === 0)) rx0 = XE[1];   /* sály 8 a 9: kolejnice u skleněné stěny do sálu 6 jen nad plnou zdí (od sálu 4) */
+      if (r.n === 9 && si === 1) {   /* sál 9 u jižní stěny: kolejnice obchází bílou zeď (lichoběžník) ve stejném odstupu 1 m jako od ostatních zdí */
+        var e = 1.0, ld = 2.5 / Math.SQRT2, lb = 1.25, la = lb + ld, lx = r.cx, lz = r.z + r.d, sh = e * Math.SQRT2;
+        var P = [[r.x + 0.5, z], [lx - la - sh + e, z], [lx - lb - sh + e, lz - ld - e], [lx + lb + sh - e, lz - ld - e], [lx + la + sh - e, z], [r.x + r.w - 0.5, z]];
+        var acc = 0, nextS = 1.1;
+        for (var si2 = 0; si2 < P.length - 1; si2++) {
+          var ax = P[si2][0], az = P[si2][1], bx = P[si2 + 1][0], bz = P[si2 + 1][1], L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bz - az, bx - ax);
+          var rl = new THREE.Mesh(new THREE.BoxGeometry(L + 0.024, 0.025, 0.024), black);
+          rl.position.set((ax + bx) / 2, H - 0.0275, (az + bz) / 2); rl.rotation.y = -ang; scene.add(rl);
+          while (nextS < acc + L && nextS < 1e9) { var f = (nextS - acc) / L; box(ax + (bx - ax) * f - 0.03, ax + (bx - ax) * f + 0.03, az + (bz - az) * f - 0.03, az + (bz - az) * f + 0.03, H - 0.17, H - 0.04, black, false); nextS += 2.6; }
+          acc += L;
+        }
+        return;
+      }
       box(rx0 + 0.5, r.x + r.w - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
       for (k = rx0 + 1.6; k < r.x + r.w - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
     });
