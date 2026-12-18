@@ -605,12 +605,14 @@
       [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.6, r.cx + dx + 1.6, r.cz - 1.25, r.cz + 1.25, 2.0, black); });   /* černé kostky 3,2 × 2,5 m (na jižní straně levé kostky visí série Wall street + New York) */
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
-    if (r.n === 9) {   /* bílá zeď ve tvaru V (stříška) u jižní stěny, špička míří přímo ke vstupu ze sálu 6; každé rameno 150 cm, výška 2 m jako černé kostky v sále 8 */
-      var vd = 1.5 / Math.SQRT2, vt = 0.12 * Math.SQRT2, vx = PASS.filter(function (q) { return q.a === 6 && q.b === 9; })[0].x, vz = r.z + r.d, vs = new THREE.Shape();
-      vs.moveTo(-vd, 0); vs.lineTo(0, vd); vs.lineTo(vd, 0); vs.lineTo(vd - vt, 0); vs.lineTo(0, vd - vt); vs.lineTo(-(vd - vt), 0); vs.closePath();
-      var vw = new THREE.Mesh(new THREE.ExtrudeGeometry(vs, { depth: 2.0, bevelEnabled: false }), new THREE.MeshLambertMaterial({ color: 0xe6e5e1 }));   /* o odstín tmavší než zdi, aby byla vidět */
-      vw.rotation.x = -Math.PI / 2; vw.position.set(vx, 0, vz); scene.add(vw);
-      for (k = 0; k < 5; k++) { var vo = (k + 0.5) * vd / 5; [-1, 1].forEach(function (sd) { OBST.push({ x0: vx + sd * vo - 0.12, x1: vx + sd * vo + 0.12, z0: vz - (vd - vo) - 0.12, z1: vz - (vd - vo) + 0.12, furn: true }); }); }
+    if (r.n === 9) {   /* bílá zeď ve tvaru lichoběžníku uprostřed jižní stěny (9J), otevřená ke stěně: dvě šikmé stěny (45°) a čelní stěna, každá 250 cm, výška až do stropu */
+      var tl = 2.5, td = tl / Math.SQRT2, tb = tl / 2, ta = tb + td, tt = 0.12, ts2 = tt * Math.SQRT2, tx = r.cx, tz = r.z + r.d, ts = new THREE.Shape();
+      ts.moveTo(-ta, 0); ts.lineTo(-tb, td); ts.lineTo(tb, td); ts.lineTo(ta, 0); ts.lineTo(ta - ts2, 0);
+      ts.lineTo(tb + tt - ts2, td - tt); ts.lineTo(-(tb + tt - ts2), td - tt); ts.lineTo(-(ta - ts2), 0); ts.closePath();
+      var tw = new THREE.Mesh(new THREE.ExtrudeGeometry(ts, { depth: H, bevelEnabled: false }), new THREE.MeshLambertMaterial({ color: 0xe6e5e1 }));   /* o odstín tmavší než zdi, aby byla vidět */
+      tw.rotation.x = -Math.PI / 2; tw.position.set(tx, 0, tz); scene.add(tw);
+      OBST.push({ x0: tx - tb, x1: tx + tb, z0: tz - td - 0.02, z1: tz - td + tt + 0.02 });
+      for (k = 0; k < 6; k++) { var to = (k + 0.5) * td / 6; [-1, 1].forEach(function (sd) { var cxk = tx + sd * (ta - to); OBST.push({ x0: cxk - 0.12, x1: cxk + 0.12, z0: tz - to - 0.12, z1: tz - to + 0.12 }); }); }
     }
     /* černé kolejnice s bodovkami */
     if (r.n !== 6) [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z, si) {   /* sál 6: nad skleněnými stěnami bez kolejnic a světel */
