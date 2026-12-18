@@ -120,15 +120,17 @@
     { id: 10374, title: 'Energie', w: 120, h: 120, beside: 10372, series: true, sold: false, img: 'obrazy/energie.jpg', audio: '',
     fly: { img: 'obrazy/energie-motyli.png', x: 0.5, y: -2.3, w: 153.4, h: 163.6 },
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10357, title: 'Henry Ford', w: 100, h: 100, room: 5, wall: 'E', at: -0.7, sold: false, img: 'obrazy/henry-ford.jpg', audio: '',
+    /* sál 5Z: série uprostřed plné části zdi vedle průchodu do sálu 2, zleva Henry Ford, Winston Churchill, Steve Jobs (na stěně Z jde „beside“ doleva, proto řetěz od pravého obrazu) */
+    { id: 10361, title: 'Steve Jobs', w: 100, h: 100, room: 5, wall: 'W', at: -0.2, sold: false, img: 'obrazy/steve-jobs.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10358, title: 'Winston Churchill', w: 100, h: 100, beside: 10357, series: true, sold: false, img: 'obrazy/winston-churchill.jpg', audio: '',
+    { id: 10358, title: 'Winston Churchill', w: 100, h: 100, beside: 10361, series: true, sold: false, img: 'obrazy/winston-churchill.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10361, title: 'Steve Jobs', w: 100, h: 100, beside: 10358, series: true, sold: false, img: 'obrazy/steve-jobs.jpg', audio: '',
+    { id: 10357, title: 'Henry Ford', w: 100, h: 100, beside: 10358, series: true, sold: false, img: 'obrazy/henry-ford.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10378, title: 'Ticho v bouři', w: 100, h: 100, room: 5, wall: 'W', at: 0.4, sold: false, img: 'obrazy/ticho-v-bouri.jpg', audio: '',
+    /* sál 5S: dvojice uprostřed stěny (i se štítkem), zleva Vztah, Ticho v bouři */
+    { id: 10377, title: 'Vztah', w: 100, h: 100, room: 5, wall: 'N', at: -1.25, sold: false, img: 'obrazy/vztah.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10377, title: 'Vztah', w: 100, h: 100, beside: 10378, sold: false, img: 'obrazy/vztah.jpg', audio: '',
+    { id: 10378, title: 'Ticho v bouři', w: 100, h: 100, beside: 10377, sold: false, img: 'obrazy/ticho-v-bouri.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10369, title: 'Křídla emocí', w: 100, h: 100, room: 3, wall: 'W', at: 0.8, sold: true, img: 'obrazy/kridla-emoci-2.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
@@ -182,23 +184,23 @@
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10367, title: 'Black & White', w: 50, h: 50, room: 8, spot: { x: -20.45, z: -12.25, nx: 0, nz: -1 }, sold: false, img: 'obrazy/black-white-2.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* sál 4S: dvojice uprostřed stěny (i se štítkem), zleva Proti proudu, Proměna; ryba a motýli mimo plátno */
-    { id: 10341, title: 'Proti proudu', w: 100, h: 150, room: 4, wall: 'N', at: -1.25, sold: false, img: 'obrazy/proti-proudu.jpg', audio: '',
+    /* sál 4Z: dvojice uprostřed plné části zdi vedle průchodu do sálu 6 (i se štítkem), zleva Proti proudu, Proměna; ryba a motýli mimo plátno */
+    { id: 10341, title: 'Proti proudu', w: 100, h: 150, room: 4, wall: 'W', at: -0.3, sold: false, img: 'obrazy/proti-proudu.jpg', audio: '',
       fly: { img: 'obrazy/proti-proudu-ryba.png', x: 47.3, y: -6.0, w: 22.7, h: 10.5 },
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10330, title: 'Proměna....', w: 100, h: 150, room: 4, wall: 'N', at: 0.95, sold: true, img: 'obrazy/promena.jpg', audio: '',
+    { id: 10330, title: 'Proměna....', w: 100, h: 150, room: 4, wall: 'W', at: -2.5, sold: true, img: 'obrazy/promena.jpg', audio: '',
       fly: { img: 'obrazy/promena-motyli.png', x: 6.4, y: -1.0, w: 168.1, h: 184.3 },
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* sál 4V: zleva Dvojí tvář, Postoj, TO DO...; trojice je uprostřed plné části zdi vedle průchodu do sálu 2 (i se štítkem posledního obrazu) */
-    { id: 10344, title: 'Dvojí tvář', w: 120, h: 80, room: 4, wall: 'E', at: -3.8, sold: false, img: 'obrazy/dvoji-tvar.jpg', audio: '',
+    /* sál 4S: zleva Dvojí tvář, Postoj, TO DO...; trojice je uprostřed stěny (i se štítkem posledního obrazu) */
+    { id: 10344, title: 'Dvojí tvář', w: 120, h: 80, room: 4, wall: 'N', at: -2.25, sold: false, img: 'obrazy/dvoji-tvar.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     /* Dáša potvrdila 80 × 120 cm (fotky na webu mají poměr spíš 80 × 100) */
     { id: 10342, title: 'Postoj', w: 80, h: 120, beside: 10344, sold: false, img: 'obrazy/postoj.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10328, title: 'TO DO...', w: 100, h: 70, beside: 10342, sold: false, img: 'obrazy/to-do.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* sál 4Z: uprostřed plné části zdi (vedle průchodu do sálu 6) */
-    { id: 10376, title: 'CESTY ŽIVOTA', w: 70, h: 110, room: 4, wall: 'W', at: -1.4, sold: true, img: 'obrazy/cesty-zivota.jpg', audio: '',
+    /* sál 4V: uprostřed plné části zdi (vedle průchodu do sálu 2) */
+    { id: 10376, title: 'CESTY ŽIVOTA', w: 70, h: 110, room: 4, wall: 'E', at: -1.7, sold: true, img: 'obrazy/cesty-zivota.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     /* sál 7V: zleva Sky, Garden, Aurora, Nokturno; čtveřice je uprostřed stěny (i se štítkem posledního obrazu) */
     { id: 10352, title: 'Sky', w: 80, h: 110, room: 7, wall: 'E', at: -3.15, sold: false, img: 'obrazy/sky.jpg', audio: '',
@@ -934,14 +936,14 @@
     views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
   });
 
-  /* ---------- sál 5, severní stěna (5S): celá stěna s fotkou z pozadí a pásem s logem DGA a textem „Každý obraz vypráví svůj vlastní příběh“ od kraje ke kraji ---------- */
+  /* ---------- sál 5, východní stěna (5V): plná část zdi vedle průchodu do sálu 7 s fotkou z pozadí a pásem s logem DGA a textem „Každý obraz vypráví svůj vlastní příběh“ ---------- */
   (function () {
     var r5 = roomByN(5); if (!r5) return;
-    var x0 = r5.x + 0.1, x1 = r5.x + r5.w - 0.1, bw = x1 - x0, bh = H;   /* pozadí obrázku roztažené na celou stěnu, pás s textem ve výšce obrazů */
+    var z0 = -2.4 + 0.1, z1 = r5.z + r5.d - 0.1, bw = z1 - z0, bh = H;   /* od průchodu do sálu 7 (z = -2,4) po roh; obrázek je oříznutý na poměr stran této plochy */
     var mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    new THREE.TextureLoader().load('obrazy/banner-5s.jpg', function (t) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
+    new THREE.TextureLoader().load('obrazy/banner-5v.jpg', function (t) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
     var m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat);
-    m.position.set((x0 + x1) / 2, H / 2, r5.z + 0.006); scene.add(m);
+    m.rotation.y = -Math.PI / 2; m.position.set(r5.x + r5.w - 0.106, H / 2, (z0 + z1) / 2); scene.add(m);
   })();
 
   /* ---------- stěna 4J: uvítací obrázek (Dagmar Sevcikova – The Art Gallery) přes celou stěnu ---------- */
