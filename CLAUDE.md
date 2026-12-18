@@ -42,7 +42,8 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 
 ## Pravidla vzhledu
 - Obrazy jsou 3D, bez rámu, boky z okrajových pixelů fotky.
-- Jen červená tečka „prodáno“. Žádná cena, žádné „rezervováno“.
+- Na stěně jen červená tečka „prodáno“ (žádná cena na štítku).
+- Karta po klepnutí na obraz ukazuje celý název, rozměr, cenu nebo stav (Prodáno, Rezervováno) a celý český text – Dáša si to přála 18. 12. 2026. Údaje jsou v `WEB_INFO` (stažené z www.dagmarsevcikova.cz/galerie/obraz/<id>/); při změně ceny nebo stavu na webu je potřeba `WEB_INFO` aktualizovat.
 - Fotka obrazu musí být čistý obraz (bez zdi a rámu).
 - Lampy nad obrazy jsou černé, 30 cm nad horním okrajem obrazu. U série jsou všechny lampy ve stejné výšce (nad nejvyšším obrazem série).
 - Štítek s názvem a QR kódem je malý (22 cm široký), 8 cm vpravo od obrazu a jeho spodní hrana je VŽDY v jedné linii se spodní hranou obrazu (platí pro všechny obrazy).
