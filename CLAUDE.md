@@ -34,6 +34,12 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 - Pozor: `beside` přičítá k `at`. Na stěnách S a V to je doprava, na stěnách J a Z doleva (při pohledu čelem ke stěně). Na J a Z proto začni řetěz od pravého obrazu, nebo zadej `at` každému obrazu.
 - Vícedílný obraz (jeden obraz z více částí): díly mají mezeru 30 cm (`gap: 30`), štítek s QR kódem jen u pravého dílu (ostatní díly `nolabel: true`, vlastní id např. `'10369-1'`).
 
+## Obrazy z administrace webu (od 12/2026)
+- Nové obrazy Dáša zadává v administraci webu (www.dagmarsevcikova.cz/admin/): u obrazu vybere sál na plánu a stěnu, případně „vedle obrazu…“ a „série“.
+- Galerie si při spuštění stáhne `https://www.dagmarsevcikova.cz/vr.json` (fotka, rozměry, prodáno, texty a MP3 ve 4 jazycích) a obrazy přidá do `PAINTINGS` (`web: true`). Když web neodpoví do 5 s, galerie se spustí bez nich.
+- Obraz bez souseda se pověsí na konec stěny (120 cm od okraje k okraji), když se nevejde, na začátek; na prázdné stěně doprostřed. Sály, které ve VR nejsou (10, 11), se přeskočí.
+- Obraz, který je napevno v `PAINTINGS`, má přednost (z webu se nebere). Seznam napevno zapsaných obrazů má web v `app/vr_static.php` – po přidání obrazu napevno ho přegeneruj.
+
 ## Pravidla vzhledu
 - Obrazy jsou 3D, bez rámu, boky z okrajových pixelů fotky.
 - Jen červená tečka „prodáno“. Žádná cena, žádné „rezervováno“.
