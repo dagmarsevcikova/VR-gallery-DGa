@@ -1127,7 +1127,7 @@
     var r = roomAtPoint(MINX + (px - ox) / sc, MINZ + (pz - oz) / sc), j = r && JUMP[r.n];
     if (!j) return;
     userTookOver();
-    st.x = j[0]; st.z = j[1]; st.yaw = j[2]; st.pitch = 0.04; st.level = 0; st.onStair = false;
+    st.x = r.cx; st.z = r.cz; pushOut(st); st.yaw = j[2]; st.pitch = 0.04; st.level = 0; st.onStair = false;   /* divák vždy doprostřed sálu (směr pohledu podle JUMP) */
   });
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) { mm.addEventListener(ev, function (e) { e.stopPropagation(); }); });
 
