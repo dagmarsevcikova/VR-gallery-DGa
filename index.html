@@ -282,7 +282,10 @@ function vrStart(EXTRA) {
     { n: 1, c0: 2, c1: 2, r0: 2, r1: 2 }, { n: 2, c0: 2, c1: 2, r0: 1, r1: 1 }, { n: 3, c0: 2, c1: 2, r0: 0, r1: 0 },
     { n: 4, c0: 1, c1: 1, r0: 1, r1: 1, side: true }, { n: 5, c0: 3, c1: 3, r0: 1, r1: 1, side: true },
     { n: 6, c0: 0, c1: 0, r0: 1, r1: 1, side: true }, { n: 7, c0: 4, c1: 4, r0: 1, r1: 1, side: true },
-    { n: 8, c0: 0, c1: 1, r0: 0, r1: 0, side: true }, { n: 9, c0: 0, c1: 1, r0: 2, r1: 2, side: true }
+    { n: 8, c0: 0, c1: 1, r0: 0, r1: 0, side: true }, { n: 9, c0: 0, c1: 1, r0: 2, r1: 2, side: true },
+    /* sály 10 a 11 (zrcadlově k 9 a 8): postavené, ale zatím ZAVŘENÉ – bez průchodů, nedá se do nich vejít.
+       Otevření: smazat „closed: true“ a přidat průchody do PASS_ALL (např. 7–10 a 7–11 jako 6–8 a 6–9). */
+    { n: 10, c0: 3, c1: 4, r0: 0, r1: 0, side: true, closed: true }, { n: 11, c0: 3, c1: 4, r0: 2, r1: 2, side: true, closed: true }
   ];
   ROOMS_ALL.forEach(function (r) {
     r.x = XE[r.c0]; r.w = XE[r.c1 + 1] - XE[r.c0]; r.z = ZE[r.r0]; r.d = ZE[r.r1 + 1] - ZE[r.r0];
@@ -298,7 +301,7 @@ function vrStart(EXTRA) {
   ];
   function roomByN(n) { for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].n === n) return ROOMS[i]; return null; }
   /* obraz z webu v sále, který ve VR ještě není (např. 10, 11), se zatím nezobrazí */
-  for (var wi = PAINTINGS.length - 1; wi >= 0; wi--) if (PAINTINGS[wi].web && !PAINTINGS[wi].beside && !roomByN(PAINTINGS[wi].room)) PAINTINGS.splice(wi, 1);
+  for (var wi = PAINTINGS.length - 1; wi >= 0; wi--) if (PAINTINGS[wi].web && !PAINTINGS[wi].beside && (!roomByN(PAINTINGS[wi].room) || roomByN(PAINTINGS[wi].room).closed)) PAINTINGS.splice(wi, 1);
   var PASS = PASS_ALL.filter(function (p) { return roomByN(p.a) && roomByN(p.b); });
   PASS.forEach(function (p) { p.x = p.ax === 'z' ? p.c : p.k; p.z = p.ax === 'z' ? p.k : p.c; });
   function cellRoom(c, r) {
@@ -569,6 +572,7 @@ function vrStart(EXTRA) {
   }
   function sharedZ(zb, lo, hi, A, B) {
     var p = findPass(A.n, B.n, lo, hi);
+    if (!p && (GLASS_EXT[A.n] || GLASS_EXT[B.n])) { glassWall(zb, lo, hi, null, 0, 4); return; }   /* sál 7: skleněná stěna k zavřeným sálům 10 a 11 zůstává */
     if (!p) { box(lo, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true); return; }
     if (p.glass) { glassWall(zb, lo, hi, p.c, p.wide ? DOOR2 : DOOR, p.wide ? 5 : 0); if (p.wide) box(lo, hi, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false); return; }   /* sál 6: jedna souvislá vodorovná příčka přes celou skleněnou stěnu */
     box(lo, p.c - DOOR2 / 2, zb - 0.1, zb + 0.1, 0, H, concrete, true);
@@ -596,8 +600,8 @@ function vrStart(EXTRA) {
   ROOMS.forEach(function (r) {
     var c, rr, k, nb;
     var fl = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), r.side ? floorSide : floorMain);
-    fl.rotation.x = -Math.PI / 2; fl.position.set(r.cx, 0, r.cz); fl.userData.lv = 0; scene.add(fl); floors.push(fl);
-    WALK.push({ x0: r.x + M, x1: r.x + r.w - M, z0: r.z + M, z1: r.z + r.d - M });
+    fl.rotation.x = -Math.PI / 2; fl.position.set(r.cx, 0, r.cz); fl.userData.lv = 0; scene.add(fl);
+    if (!r.closed) { floors.push(fl); WALK.push({ x0: r.x + M, x1: r.x + r.w - M, z0: r.z + M, z1: r.z + r.d - M }); }   /* zavřený sál: nedá se do něj kliknout ani vejít */
     for (c = r.c0; c <= r.c1; c++) for (rr = r.r0; rr <= r.r1; rr++) {
       nb = cellRoom(c, rr - 1); if (nb !== r) { if (!nb) extZ(ZE[rr], XE[c], XE[c + 1], -1, r); else sharedZ(ZE[rr], XE[c], XE[c + 1], r, nb); }
       nb = cellRoom(c, rr + 1); if (!nb) extZ(ZE[rr + 1], XE[c], XE[c + 1], 1, r);
@@ -620,6 +624,9 @@ function vrStart(EXTRA) {
       rugSet(r.cx, r.cz, 2.8);
       [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.6, r.cx + dx + 1.6, r.cz - 1.25, r.cz + 1.25, 2.0, black); });   /* černé kostky 3,2 × 2,5 m (na jižní straně levé kostky visí série Wall street + New York) */
     }
+    if (r.n === 11) {   /* sál 11: stejné černé kostky jako v sále 8 (3,2 × 2,5 m, výška 2 m) */
+      [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.6, r.cx + dx + 1.6, r.cz - 1.25, r.cz + 1.25, 2.0, black); });
+    }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
     if (r.n === 9) {   /* bílá zeď ve tvaru lichoběžníku uprostřed jižní stěny (9J), otevřená ke stěně: dvě šikmé stěny (45°) a čelní stěna, každá 250 cm, výška až do stropu */
       var tl = 2.5, td = tl / Math.SQRT2, tb = tl / 2, ta = tb + td, tt = 0.12, ts2 = tt * Math.SQRT2, tx = r.cx, tz = r.z + r.d, ts = new THREE.Shape();
@@ -630,13 +637,23 @@ function vrStart(EXTRA) {
       OBST.push({ x0: tx - tb, x1: tx + tb, z0: tz - td - 0.02, z1: tz - td + tt + 0.02 });
       for (k = 0; k < 6; k++) { var to = (k + 0.5) * td / 6; [-1, 1].forEach(function (sd) { var cxk = tx + sd * (ta - to); OBST.push({ x0: cxk - 0.12, x1: cxk + 0.12, z0: tz - to - 0.12, z1: tz - to + 0.12 }); }); }
     }
+    if (r.n === 10) {   /* sál 10: stejná bílá zeď (lichoběžník) jako v sále 9, zrcadlově uprostřed severní stěny (10S), otevřená ke stěně */
+      var ul = 2.5, ud = ul / Math.SQRT2, ub = ul / 2, ua = ub + ud, ut = 0.12, us2 = ut * Math.SQRT2, ux = r.cx, uz = r.z, us = new THREE.Shape();
+      us.moveTo(-ua, 0); us.lineTo(-ub, ud); us.lineTo(ub, ud); us.lineTo(ua, 0); us.lineTo(ua - us2, 0);
+      us.lineTo(ub + ut - us2, ud - ut); us.lineTo(-(ub + ut - us2), ud - ut); us.lineTo(-(ua - us2), 0); us.closePath();
+      var ug = new THREE.Group(), uw = new THREE.Mesh(new THREE.ExtrudeGeometry(us, { depth: H, bevelEnabled: false }), wallMat);
+      uw.rotation.x = -Math.PI / 2; ug.add(uw); ug.rotation.y = Math.PI; ug.position.set(ux, 0, uz); scene.add(ug);   /* otočeno o 180°: vystupuje od severní stěny do sálu */
+      OBST.push({ x0: ux - ub, x1: ux + ub, z0: uz + ud - ut - 0.02, z1: uz + ud + 0.02 });
+      for (k = 0; k < 6; k++) { var uo = (k + 0.5) * ud / 6; [-1, 1].forEach(function (sd) { var cxk = ux + sd * (ua - uo); OBST.push({ x0: cxk - 0.12, x1: cxk + 0.12, z0: uz + uo - 0.12, z1: uz + uo + 0.12 }); }); }
+    }
     /* černé kolejnice s bodovkami */
     if (r.n !== 6) [r.z + 1.0, r.z + r.d - 1.0].forEach(function (z, si) {   /* sál 6: nad skleněnými stěnami bez kolejnic a světel */
-      var rx0 = r.x;
+      var rx0 = r.x, rx1 = r.x + r.w;
       if ((r.n === 8 && si === 1) || (r.n === 9 && si === 0)) rx0 = XE[1];   /* sály 8 a 9: kolejnice u skleněné stěny do sálu 6 jen nad plnou zdí (od sálu 4) */
-      if (r.n === 9 && si === 1) {   /* sál 9 u jižní stěny: kolejnice obchází bílou zeď (lichoběžník) ve stejném odstupu 1 m jako od ostatních zdí */
-        var e = 1.0, ld = 2.5 / Math.SQRT2, lb = 1.25, la = lb + ld, lx = r.cx, lz = r.z + r.d, sh = e * Math.SQRT2;
-        var P = [[r.x + 0.5, z], [lx - la - sh + e, z], [lx - lb - sh + e, lz - ld - e], [lx + lb + sh - e, lz - ld - e], [lx + la + sh - e, z], [r.x + r.w - 0.5, z]];
+      if ((r.n === 10 && si === 1) || (r.n === 11 && si === 0)) rx1 = XE[4];   /* sály 10 a 11: kolejnice u skleněné stěny do sálu 7 jen nad plnou zdí (nad sálem 5) */
+      if ((r.n === 9 && si === 1) || (r.n === 10 && si === 0)) {   /* sál 9 u jižní / sál 10 u severní stěny: kolejnice obchází bílou zeď (lichoběžník) ve stejném odstupu 1 m jako od ostatních zdí */
+        var e = 1.0, ld = 2.5 / Math.SQRT2, lb = 1.25, la = lb + ld, lx = r.cx, lz = r.n === 9 ? r.z + r.d : r.z, ls = r.n === 9 ? -1 : 1, sh = e * Math.SQRT2;
+        var P = [[r.x + 0.5, z], [lx - la - sh + e, z], [lx - lb - sh + e, lz + ls * (ld + e)], [lx + lb + sh - e, lz + ls * (ld + e)], [lx + la + sh - e, z], [r.x + r.w - 0.5, z]];
         var acc = 0, nextS = 1.1;
         for (var si2 = 0; si2 < P.length - 1; si2++) {
           var ax = P[si2][0], az = P[si2][1], bx = P[si2 + 1][0], bz = P[si2 + 1][1], L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bz - az, bx - ax);
@@ -647,8 +664,8 @@ function vrStart(EXTRA) {
         }
         return;
       }
-      box(rx0 + 0.5, r.x + r.w - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
-      for (k = rx0 + 1.6; k < r.x + r.w - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
+      box(rx0 + 0.5, rx1 - 0.5, z - 0.012, z + 0.012, H - 0.04, H - 0.015, black, false);
+      for (k = rx0 + 1.6; k < rx1 - 1; k += 2.6) box(k - 0.03, k + 0.03, z - 0.03, z + 0.03, H - 0.17, H - 0.04, black, false);
     });
     [r.x + 1.0, r.x + r.w - 1.0].forEach(function (x) {
       box(x - 0.012, x + 0.012, r.z + 0.5, r.z + r.d - 0.5, H - 0.04, H - 0.015, black, false);
@@ -975,7 +992,7 @@ function vrStart(EXTRA) {
     var mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     new THREE.TextureLoader().load('obrazy/banner-5s.jpg', function (t) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; });
     var m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat);
-    m.position.set((x0 + x1) / 2, H / 2, r5.z + 0.006); scene.add(m);
+    m.position.set((x0 + x1) / 2, H / 2, r5.z + (roomAtPoint(r5.cx, r5.z - 0.3) ? 0.106 : 0.006)); scene.add(m);   /* za stěnou je sál 10 → zeď je 20 cm silná */
   })();
 
   /* ---------- stěna 4J: uvítací obrázek (Dagmar Sevcikova – The Art Gallery) přes celou stěnu ---------- */
@@ -1132,9 +1149,11 @@ function vrStart(EXTRA) {
     function Z(z) { return oz + (z - MINZ) * sc; }
     mg.clearRect(0, 0, Wc, Hc);
     ROOMS.forEach(function (r) {
-      mg.fillStyle = r.n <= 3 ? '#ffffff' : '#f1f1ef'; mg.fillRect(X(r.x), Z(r.z), r.w * sc, r.d * sc);
+      mg.fillStyle = r.closed ? '#e2e2e0' : r.n <= 3 ? '#ffffff' : '#f1f1ef'; mg.fillRect(X(r.x), Z(r.z), r.w * sc, r.d * sc);
+      mg.setLineDash(r.closed ? [8, 6] : []);   /* zavřený sál (10, 11) přerušovaně */
       mg.strokeStyle = r.n <= 3 ? '#1fa05a' : '#33363a'; mg.lineWidth = r.n <= 3 ? 4 : 2.5; mg.strokeRect(X(r.x), Z(r.z), r.w * sc, r.d * sc);
-      mg.fillStyle = '#4a4d52'; mg.font = '600 28px Jost, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+      mg.setLineDash([]);
+      mg.fillStyle = r.closed ? '#9a9c9f' : '#4a4d52'; mg.font = '600 28px Jost, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
       mg.fillText(String(r.n), X(r.cx), Z(r.cz) - (r.n === 8 || r.n === 9 ? 0 : 0));
     });
     mg.strokeStyle = '#f1f1ef'; mg.lineWidth = 6;
