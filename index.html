@@ -1524,10 +1524,10 @@ function vrStart(EXTRA) {
   document.getElementById('next').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(1); });
   document.getElementById('prev').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(-1); });
   document.getElementById('play').addEventListener('click', function () { setPlaying(!playing); });
-  /* HUDBA V POZADÍ: volná nahrávka (public domain, Musopen / Wikimedia Commons), hraje dokola 3 s po otevření galerie.
+  /* HUDBA V POZADÍ: volná nahrávka (Pixabay), hraje dokola 3 s po otevření galerie.
      Prohlížeče pustí zvuk až po prvním klepnutí návštěvníka – pak hudba začne hned (nejdřív 3 s po otevření).
      Když hraje nahrávka u obrazu, hudba se ztiší na MUSIC_DUCK (20 % hlasitosti nahrávky), po jejím zastavení se vrátí. */
-  var MUSIC = ['hudba/satie-gymnopedie-1.mp3'];   /* Erik Satie – Gymnopédie č. 1, hraje Robin Alciatore (Musopen), public domain; více skladeb = hrají po sobě dokola */
+  var MUSIC = ['hudba/klidny-klavir.mp3'];   /* „Calm Piano“ od AtlasAudio z Pixabay (licence Pixabay: zdarma, bez uvádění autora), vybrala Dáša; více skladeb = hrají po sobě dokola */
   var MUSIC_VOL = 0.5, MUSIC_DUCK = 0.2;
   var bgm = new Audio(), bgmI = 0, actx = null, bgmGain = null, musicOn = true, musicStarted = false, musicReady = false;
   var musBtn = document.getElementById('mus');
