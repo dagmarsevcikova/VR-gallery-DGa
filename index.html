@@ -36,10 +36,13 @@
   #flags button { width: 44px; height: 32px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; overflow: hidden; opacity: .55; }
   #flags button.on { border-color: #17a2a2; opacity: 1; }
   #flags svg { width: 100%; height: 100%; display: block; }
+  #card { z-index: 10; }
   #card #cqr { display: none; width: 100%; max-width: 240px; height: auto; margin: 12px auto 0; image-rendering: pixelated; }
   #card audio { width: 100%; margin-top: 10px; height: 36px; }
   #mini { position: fixed; right: 16px; bottom: 12px; width: 140px; padding: 4px; box-sizing: border-box; border-radius: 10px; background: rgba(255,255,255,.72); box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
   #mini canvas { width: 100%; display: block; }
+  #tip { position: fixed; left: 10px; bottom: 68px; display: none; gap: 6px; }
+  #tip button { border: 0; border-radius: 16px; padding: 6px 11px; font: inherit; font-size: 13px; color: #222; background: rgba(255,255,255,.82); box-shadow: 0 1px 4px rgba(0,0,0,.15); cursor: pointer; }
   /* telefon: šipky vlevo, aby se nepřekrývaly s plánkem sálů */
   @media (max-width: 640px) {
     .tour { left: 10px; right: 166px; transform: none; gap: 6px; justify-content: flex-start; }
@@ -85,6 +88,8 @@
   <div class="count" id="count">–</div>
   <button class="btn" id="next" aria-label="Další obraz">⏭</button>
 </div>
+
+<div id="tip"><button id="tipInfo">ⓘ Více o obraze</button><button id="tipQr">▦ QR kód</button></div>
 
 <div id="err">Tento prohlížeč neumí zobrazit 3D galerii.</div>
 
@@ -1042,7 +1047,7 @@ function vrStart(EXTRA) {
     var lpx = gx + lx * wl.nz, lpz = gz - lx * wl.nx;
     lab.userData.info = qrInfo(p.title + ' – QR kód', { cz: 'stránku obrazu „' + p.title + '“', en: 'the page of the painting “' + p.title + '”', es: 'la página de la obra «' + p.title + '»', ar: 'صفحة اللوحة «' + p.title + '»' },
       { x: lpx + wl.nx * 1.25, z: lpz + wl.nz * 1.25, yaw: Math.atan2(wl.nx, wl.nz) }, pageUrl(p));
-    clickables.push(lab);
+    clickables.push(lab); p.qrCard = lab.userData.info;
     if (p.sold) {
       var dot = new THREE.Mesh(new THREE.CircleGeometry(0.035, 32), new THREE.MeshBasicMaterial({ color: 0xd8161b }));
       dot.position.set(lx, -h / 2 + LABH + 0.06, 0.006); grp.add(dot);
@@ -1056,7 +1061,7 @@ function vrStart(EXTRA) {
       fly.position.set(p.fly.x / 100, p.fly.y / 100, 0.06); fly.renderOrder = 2; grp.add(fly);   /* před plátnem i před štítkem s QR kódem, aby je nic nezakrylo */
     }
     scene.add(grp);
-    views.push({ gx: gx, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
+    views.push({ gx: gx, gy: base + ART_Y + (p.dy || 0) / 100, gz: gz, nx: wl.nx, nz: wl.nz, w: w, h: h, lv: wl.lv, maxD: wl.maxD });
   });
 
   /* ---------- sál 5, severní stěna (5S): celá stěna s fotkou z pozadí a pásem s logem DGA a textem „Každý obraz vypráví svůj vlastní příběh“ od kraje ke kraji ---------- */
@@ -1359,12 +1364,23 @@ function vrStart(EXTRA) {
 
   function angDiff(a, b) { var d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
 
-  function viewPose(i) {
+  function viewPose(i, withLabel) {   /* withLabel (telefon): v záběru je celý obraz i štítek s QR kódem vpravo */
     var v = views[i], vf = camera.fov * Math.PI / 180;
     var hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-    var d = Math.max((v.h / 2) / Math.tan(vf / 2), (v.w / 2) / Math.tan(hf / 2)) * 1.45;
-    d = clamp(d, 1.7, v.maxD);
-    return { x: v.gx + v.nx * d, z: v.gz + v.nz * d, yaw: Math.atan2(v.nx, v.nz), lv: v.lv };
+    var w = v.w, sh = 0, d, pitch, tn = Math.tan(vf / 2), tnH = Math.tan(hf / 2);
+    if (!withLabel) {
+      d = clamp(Math.max((v.h / 2) / tn, (w / 2) / tnH) * 1.45, 1.7, v.maxD);
+      return { x: v.gx + v.nx * d, z: v.gz + v.nz * d, yaw: Math.atan2(v.nx, v.nz), lv: v.lv };
+    }
+    /* telefon: obraz + štítek ve volném pásu obrazovky (pod nadpisem, nad joystickem / vedle něj), pohled lehce skloněný */
+    if (PAINTINGS[i].qrCard) { w = v.w + 0.36; sh = 0.18; }
+    var Wp = window.innerWidth, Hp = window.innerHeight, land = Wp > Hp;
+    var top = 1 - 2 * 90 / Hp, bot = land ? -1 + 2 * 75 / Hp : -1 + 2 * 240 / Hp;
+    var hs = land ? (Wp / 2 - 150) / (Wp / 2) : 0.94, vs = (top - bot) / 2, c = (top + bot) / 2;
+    d = clamp(Math.max((v.h / 2) * 1.12 / (vs * tn), (w / 2) * 1.04 / (hs * tnH)), 1.2, v.maxD);
+    pitch = Math.atan((v.gy - EYE) / d) - Math.atan(c * tn);
+    var cx = v.gx + v.nz * sh, cz = v.gz - v.nx * sh;
+    return { x: cx + v.nx * d, z: cz + v.nz * d, yaw: Math.atan2(v.nx, v.nz), pitch: pitch, lv: v.lv };
   }
 
   var card = document.getElementById('card'), countEl = document.getElementById('count');
@@ -1392,7 +1408,7 @@ function vrStart(EXTRA) {
   }
   Array.prototype.forEach.call(flagsEl.children, function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-l')); }); });
   function showPainting(p) {
-    curP = p;
+    curP = p; hideTip();
     document.getElementById('ct').textContent = p.fullTitle || p.title;
     document.getElementById('cd').textContent = (p.size || (p.w ? p.w + ' × ' + p.h + ' cm' : (p.sub || ''))) + (p.price ? ' · ' + p.price : '');   /* rozměr a cena nebo stav (Prodáno, Rezervováno) */
     document.getElementById('csold').style.display = p.sold ? 'block' : 'none';
@@ -1445,20 +1461,35 @@ function vrStart(EXTRA) {
     });
     return (TOURS[dir] = out);
   }
-  function focus(i) {
+  /* telefon: prohlídka kartu neotevírá (zakryla by obraz), jen nenápadně nabídne „Více o obraze“ a „QR kód“ */
+  var tipEl = document.getElementById('tip'), tipP = null;
+  function isPhone() { return window.matchMedia('(max-width: 640px), (pointer: coarse) and (max-height: 500px)').matches; }
+  function qrOf(p) {
+    if (p.qrCard) return p.qrCard;
+    var base = String(p.id).split('-')[0], q = null;
+    PAINTINGS.forEach(function (o) { if (!q && o.qrCard && String(o.id).split('-')[0] === base) q = o.qrCard; });
+    return q;
+  }
+  function hideTip() { tipEl.style.display = 'none'; }
+  document.getElementById('tipInfo').addEventListener('click', function () { if (tipP) showPainting(tipP); });
+  document.getElementById('tipQr').addEventListener('click', function () { var q = tipP && qrOf(tipP); if (q) showPainting(q); });
+  function focus(i, open) {
     cur = (i + PAINTINGS.length) % PAINTINGS.length;
     tourPos = tourList(tourDir).indexOf(cur);
-    var p = PAINTINGS[cur];
+    var p = PAINTINGS[cur], phone = isPhone();
     countEl.textContent = (tourPos + 1) + ' / ' + PAINTINGS.length;
-    showPainting(p);
-    go(viewPose(cur), function () {
+    if (phone && !open) {
+      hideCard(); tipP = p; tipEl.style.display = 'flex';
+      document.getElementById('tipQr').style.display = qrOf(p) ? '' : 'none';
+    } else showPainting(p);
+    go(viewPose(cur, phone), function () {
       if (playing) { clearTimeout(playTimer); playTimer = setTimeout(function () { if (playing) tourStep(tourDir); }, 4500); }
     });
     hideHint();
   }
   function tourEnd() {   /* konec prohlídky: zpět do sálu 1, pohled na stěnu 1J */
     var L = tourList(tourDir);
-    tourPos = L.length; cur = -1; hideCard(); countEl.textContent = '–';
+    tourPos = L.length; cur = -1; hideCard(); hideTip(); countEl.textContent = '–';
     if (playing) { playing = false; clearTimeout(playTimer); document.getElementById('play').textContent = '▶'; }
     go(INFO_INTRO.pose); hideHint();
   }
@@ -1474,7 +1505,7 @@ function vrStart(EXTRA) {
     document.getElementById('play').textContent = on ? '⏸' : '▶';
     if (on) tourStep(tourDir);
   }
-  function userTookOver() { path = []; onArrive = null; if (playing) setPlaying(false); }
+  function userTookOver() { path = []; onArrive = null; hideTip(); if (playing) setPlaying(false); }
 
   document.getElementById('next').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(1); });
   document.getElementById('prev').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(-1); });
@@ -1529,7 +1560,7 @@ function vrStart(EXTRA) {
     var h = hit(ev); if (!h) return;
     var u = h.object.userData;
     if (u.block) return;
-    if (u.pi !== undefined) { if (playing) setPlaying(false); focus(u.pi); return; }
+    if (u.pi !== undefined) { if (playing) setPlaying(false); focus(u.pi, true); return; }
     if (u.info) { if (playing) setPlaying(false); showPainting(u.info); if (u.info.pose) go(u.info.pose, null); hideHint(); return; }
     if (playing) setPlaying(false);
     hideCard(); hideHint();
@@ -1604,14 +1635,14 @@ function vrStart(EXTRA) {
       var want = (hasYaw && dist < 1.3) ? wp.yaw : (dist > 0.25 ? Math.atan2(-dx, -dz) : st.yaw);
       var da = angDiff(want, st.yaw);
       st.yaw += da * (1 - Math.exp(-dt * 5));
-      st.pitch += (0 - st.pitch) * (1 - Math.exp(-dt * 3));
+      st.pitch += ((fin && wp.pitch !== undefined && dist < 1.3 ? wp.pitch : 0) - st.pitch) * (1 - Math.exp(-dt * 3));
       if (dist > lastDist - 0.0005) stall++; else stall = 0;
       lastDist = dist;
       if (stall > 45 && dist > 0.05) { st.x = wp.x; st.z = wp.z; st.level = wp.lv; st.onStair = false; dist = 0; }
       if (!fin) {
         if (dist < 0.2) { path.shift(); lastDist = 1e9; stall = 0; }
       } else if (dist < 0.03 && (!hasYaw || Math.abs(da) < 0.012)) {
-        st.x = wp.x; st.z = wp.z; if (hasYaw) st.yaw = wp.yaw;
+        st.x = wp.x; st.z = wp.z; if (hasYaw) st.yaw = wp.yaw; if (wp.pitch !== undefined) st.pitch = wp.pitch;
         var cb = onArrive; path = []; onArrive = null; if (cb) cb();
       }
     }
