@@ -40,6 +40,16 @@
   #card audio { width: 100%; margin-top: 10px; height: 36px; }
   #mini { position: fixed; right: 16px; bottom: 12px; width: 140px; padding: 4px; box-sizing: border-box; border-radius: 10px; background: rgba(255,255,255,.72); box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
   #mini canvas { width: 100%; display: block; }
+  /* telefon: šipky vlevo, aby se nepřekrývaly s plánkem sálů */
+  @media (max-width: 640px) {
+    .tour { left: 10px; right: 166px; transform: none; gap: 6px; justify-content: flex-start; }
+    .tour .btn { flex: 0 1 44px; min-width: 34px; }
+    .tour .count { flex: 0 1 auto; min-width: 44px; padding: 0 6px; }
+  }
+  @media (max-width: 400px) {
+    #mini { width: 120px; }
+    .tour { right: 144px; gap: 5px; }
+  }
   #card { max-height: calc(100% - 160px); overflow-y: auto; }
   #card p { white-space: pre-line; }
 </style>
