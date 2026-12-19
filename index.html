@@ -301,8 +301,9 @@ function vrStart(EXTRA) {
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10387, title: 'Turmalín – Vitality', w: 80, h: 80, room: 9, wall: 'S', at: 5.16, sold: true, img: 'obrazy/turmalin.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* Onyx – Strength: tajný obraz, který se nikde neukazuje – visí jen plátno přikryté černou látkou (obrázek vygenerovaný, ne fotka obrazu) */
-    { id: 10393, title: 'Onyx – Strength', w: 80, h: 80, room: 9, wall: 'S', at: 9.16, sold: false, img: 'obrazy/onyx-zakryty.jpg', audio: '',
+    /* Onyx – Strength: tajný obraz, který se nikde neukazuje – visí jen plátno přikryté bílou látkou (podle obrázku, který poslala Dáša 19. 12. 2026; ne fotka obrazu). labGap: štítek dál od obrazu, aby ho nepřekryly cípy látky */
+    { id: 10393, title: 'Onyx – Strength', w: 80, h: 80, room: 9, wall: 'S', at: 9.16, sold: false, img: 'obrazy/onyx-zakryty.jpg', audio: '', labGap: 16,
+      fly: { img: 'obrazy/onyx-latka.png', x: 0.47, y: -11.1, w: 106.3, h: 103.6 },   /* celá látka i s cípy přes okraje plátna (podle Dášina obrázku) */
       s: { cz: '', en: '', es: '', ar: '' } }
   ];
   /* Údaje z webu www.dagmarsevcikova.cz/galerie/ a jeho verzí /en/, /es/, /ar/ (stav 19. 12. 2026): celý název, rozměr, cena nebo stav a celý text ve 4 jazycích, nahrávky příběhu.
@@ -1093,7 +1094,7 @@ function vrStart(EXTRA) {
 
     if (!p.nolabel) {   /* nolabel: první díl vícedílného obrazu nemá vlastní štítek */
     /* štítek s QR kódem (malý, 22 cm) vpravo od obrazu, spodní hrana štítku v jedné linii se spodní hranou obrazu (motýli jsou vždy před ním) */
-    var LABW = 0.22, LABH = LABW * 590 / 400, lx = w / 2 + 0.08 + LABW / 2;
+    var LABW = 0.22, LABH = LABW * 590 / 400, lx = w / 2 + (p.labGap || 8) / 100 + LABW / 2;
     var lab = new THREE.Mesh(new THREE.PlaneGeometry(LABW, LABH), new THREE.MeshBasicMaterial({ map: labelTexture(p) }));
     lab.position.set(lx, -h / 2 + LABH / 2, 0.006); grp.add(lab);
     var lpx = gx + lx * wl.nz, lpz = gz - lx * wl.nx;
