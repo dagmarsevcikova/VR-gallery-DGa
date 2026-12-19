@@ -1554,7 +1554,8 @@ function vrStart(EXTRA) {
     var ok = function () { musicStarted = true; setMusicLevel(1.2); };
     if (p && p.then) p.then(ok).catch(function () {}); else ok();
   }
-  function onFirstTouch() {
+  function onFirstTouch(e) {
+    if (e && e.target && musBtn.contains(e.target)) return;   /* klepnutí na ♫ řeší jeho vlastní obsluha */
     audioUnlock();
     if (musicReady) musicStart();
     else if (!musicStarted) { var p = bgm.play(); if (p && p.then) p.then(function () { if (!musicReady) bgm.pause(); }).catch(function () {}); }   /* odemkne přehrávání, hraje až po 3 s */
@@ -1564,10 +1565,13 @@ function vrStart(EXTRA) {
   au.addEventListener('play', function () { setMusicLevel(0.3); });
   au.addEventListener('pause', function () { setMusicLevel(0.8); });
   au.addEventListener('ended', function () { setMusicLevel(0.8); });
+  /* ♫ ukazuje, jestli hudba opravdu hraje (přeškrtnuté = nehraje); klepnutí hudbu pustí, když nehraje, jinak ji vypne */
+  function musBtnShow() { var on = musicOn && !bgm.paused; musBtn.classList.toggle('off', !on); musBtn.setAttribute('aria-label', on ? 'Vypnout hudbu' : 'Zapnout hudbu'); }
+  bgm.addEventListener('play', musBtnShow); bgm.addEventListener('pause', musBtnShow); musBtnShow();
   musBtn.addEventListener('click', function () {
-    musicOn = !musicOn;
-    musBtn.classList.toggle('off', !musicOn); musBtn.setAttribute('aria-label', musicOn ? 'Vypnout hudbu' : 'Zapnout hudbu');
-    if (musicOn) { musicReady = true; musicStarted = false; musicStart(); } else { setMusicLevel(0.2); setTimeout(function () { if (!musicOn) bgm.pause(); }, 800); }
+    if (!musicOn || bgm.paused) { musicOn = true; musicReady = true; musicStarted = false; audioUnlock(); musicStart(); }
+    else { musicOn = false; setMusicLevel(0.2); setTimeout(function () { if (!musicOn) bgm.pause(); }, 800); }
+    musBtnShow();
   });
   document.getElementById('fs').addEventListener('click', function () {
     try {
