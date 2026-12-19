@@ -283,9 +283,9 @@ function vrStart(EXTRA) {
       fly: { img: 'obrazy/vasen-motyli.png', x: 12.3, y: 44.9, w: 107.4, h: 43.8 },
       s: { cz: '', en: '', es: '', ar: '' } },
     /* sál 9J: drahokamy na bílé zdi (lichoběžníku) a vedle ní. Plochy a, b, c = wall 'Ta'/'Tb'/'Tc'.
-       Pořadí zleva (čelem ke stěně) podle Dáši 19. 12. 2026: 10393 (Onyx, tajný obraz zakrytý látkou), 10390, 10387 | c 10388, a 10385, b 10386 | 10392, 10391, 10389 (není to série → mezera 120 cm).
+       Pořadí zleva (čelem ke stěně) podle Dáši 19. 12. 2026: 10385, 10390, 10387 | c 10388, a 10393 (Onyx, tajný obraz zakrytý látkou), b 10386 | 10392, 10391, 10389 (není to série → mezera 120 cm).
        Lichoběžník zabírá na jižní stěně at −3,02 až +3,02; každá skupina je uprostřed bílé stěny mezi ním a rohem (včetně štítku 8 + 22 cm). */
-    { id: 10385, title: 'Smaragd – Harmony', w: 80, h: 80, room: 9, wall: 'Ta', sold: true, img: 'obrazy/smaragd.jpg', audio: '',
+    { id: 10385, title: 'Smaragd – Harmony', w: 80, h: 80, room: 9, wall: 'S', at: 9.16, sold: true, img: 'obrazy/smaragd.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10391, title: 'Ametyst – Serenity', w: 80, h: 80, room: 9, wall: 'S', at: -6.86, sold: true, img: 'obrazy/ametyst.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
@@ -301,9 +301,9 @@ function vrStart(EXTRA) {
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10387, title: 'Turmalín – Vitality', w: 80, h: 80, room: 9, wall: 'S', at: 5.16, sold: true, img: 'obrazy/turmalin.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* Onyx – Strength: tajný obraz, který se nikde neukazuje – visí jen plátno přikryté bílou látkou (podle obrázku, který poslala Dáša 19. 12. 2026; ne fotka obrazu). labGap: štítek dál od obrazu, aby ho nepřekryly cípy látky */
-    { id: 10393, title: 'Onyx – Strength', w: 80, h: 80, room: 9, wall: 'S', at: 9.16, sold: false, img: 'obrazy/onyx-zakryty.jpg', audio: '', labGap: 16,
-      fly: { img: 'obrazy/onyx-latka.png', x: 0.47, y: -11.1, w: 106.3, h: 103.6 },   /* celá látka i s cípy přes okraje plátna (podle Dášina obrázku) */
+    /* Onyx – Strength: tajný obraz, který se nikde neukazuje – visí jen plátno přikryté bílou látkou (obrázek látky poslala Dáša 19. 12. 2026; ne fotka obrazu). labGap: štítek dál od obrazu, aby ho nepřekryly cípy látky */
+    { id: 10393, title: 'Onyx – Strength', w: 80, h: 80, room: 9, wall: 'Ta', sold: false, img: 'obrazy/onyx-zakryty.jpg', audio: '', labGap: 12,
+      fly: { img: 'obrazy/onyx-latka.png', x: 0.24, y: -9.16, w: 103.8, h: 102.6 },   /* celá látka i s cípy přes okraje plátna (podle Dášina obrázku) */
       s: { cz: '', en: '', es: '', ar: '' } }
   ];
   /* Údaje z webu www.dagmarsevcikova.cz/galerie/ a jeho verzí /en/, /es/, /ar/ (stav 19. 12. 2026): celý název, rozměr, cena nebo stav a celý text ve 4 jazycích, nahrávky příběhu.
