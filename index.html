@@ -113,6 +113,7 @@ function vrStart(EXTRA) {
      gap: 30 = vlastní odstup v cm (např. díly jednoho vícedílného obrazu); nolabel: true = díl bez vlastního štítku s QR kódem.
      spot: { x, z, nx, nz } = obraz mimo stěnu sálu (např. na černé kostce v sále 8), x/z je přední plocha, nx/nz směr, kam obraz hledí.
      dy: posun dílu nahoru/dolů v cm; nolamp: true = díl bez lampy; lamp: { dx, top, w } (cm) = jedna lampa posunutá nad celý vícedílný obraz.
+     wall: 'Ta' / 'Tb' / 'Tc' = v sálech 9 a 10 na bílé zdi ve tvaru lichoběžníku (a = čelní, b = levá šikmá, c = pravá šikmá podle plánu).
      spain: true = obraz je k dispozici jen ve Španělsku (vlaječka pod QR kódem + věta v informacích).
      fly: motýli mimo plátno (průhledný obrázek; x, y, w, h v cm od středu obrazu, y nahoru).
      light: false = lampa nad tímto obrazem nesvítí. LAMPS_ON (níže) zapíná/vypíná světlo všech lamp najednou.
@@ -384,6 +385,23 @@ function vrStart(EXTRA) {
   function roomByN(n) { for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].n === n) return ROOMS[i]; return null; }
   /* obraz z webu v sále, který ve VR ještě není (např. 10, 11), se zatím nezobrazí */
   for (var wi = PAINTINGS.length - 1; wi >= 0; wi--) if (PAINTINGS[wi].web && !PAINTINGS[wi].beside && (!roomByN(PAINTINGS[wi].room) || roomByN(PAINTINGS[wi].room).closed)) PAINTINGS.splice(wi, 1);
+  /* bílá zeď ve tvaru lichoběžníku v sále 9 (u jižní stěny) a 10 (u severní stěny): wall 'Ta' = čelní stěna, 'Tb' = levá šikmá (západ), 'Tc' = pravá šikmá (východ) podle plánu.
+     Obraz se pověsí doprostřed zvolené plochy (každá je 250 cm široká); další obraz na stejnou plochu jde přes beside. */
+  function trapSpot(room, face) {
+    var r = roomByN(room); if (!r || (room !== 9 && room !== 10)) return null;
+    var tl = 2.5, td = tl / Math.SQRT2, tb = tl / 2, ta = tb + td, sx = (ta + tb) / 2, k = Math.SQRT1_2;
+    var sg = room === 9 ? -1 : 1, z0 = room === 9 ? r.z + r.d : r.z;   /* sál 9: zeď vystupuje od jižní stěny na sever; sál 10: od severní na jih */
+    if (face === 'a') return { x: r.cx, z: z0 + sg * td, nx: 0, nz: sg, maxD: 3.5 };
+    if (face === 'b') return { x: r.cx - sx, z: z0 + sg * td / 2, nx: -k, nz: sg * k, maxD: 3.5 };
+    if (face === 'c') return { x: r.cx + sx, z: z0 + sg * td / 2, nx: k, nz: sg * k, maxD: 3.5 };
+    return null;
+  }
+  PAINTINGS.forEach(function (p) {
+    var m = /^T([abc])$/.exec(p.wall || '');
+    if (!m || p.spot) return;
+    var sp = trapSpot(p.room, m[1]);
+    if (sp) { p.spot = sp; p.auto = false; }
+  });
   var PASS = PASS_ALL.filter(function (p) { return roomByN(p.a) && roomByN(p.b); });
   PASS.forEach(function (p) { p.x = p.ax === 'z' ? p.c : p.k; p.z = p.ax === 'z' ? p.k : p.c; });
   function cellRoom(c, r) {
