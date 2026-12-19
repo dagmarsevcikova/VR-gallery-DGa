@@ -43,6 +43,16 @@
   #mini canvas { width: 100%; display: block; }
   .bbtns { display: flex; gap: 8px; }
   #mus.off { opacity: .45; text-decoration: line-through; }
+  #find svg { width: 22px; height: 22px; display: block; }
+  /* seznam obrazů (lupa vedle ♫): klepnutí na název přenese diváka před obraz */
+  #list { position: fixed; right: 14px; top: calc(72px + env(safe-area-inset-top, 0px)); width: min(320px, calc(100% - 28px)); max-height: calc(100% - 210px); display: none; flex-direction: column; box-sizing: border-box; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.18); z-index: 11; overflow: hidden; }
+  #list.on { display: flex; }
+  #list .lh { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 6px 16px; font-size: 15px; font-weight: 500; }
+  #list .lh button { width: 34px; height: 34px; border: 0; background: transparent; font-size: 20px; cursor: pointer; color: #333; }
+  #list ul { list-style: none; margin: 0; padding: 0 6px 8px; overflow-y: auto; }
+  #list li button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 10px; border-radius: 8px; font-size: 14px; color: #1a1a1a; cursor: pointer; }
+  #list li button:hover, #list li button:focus-visible { background: rgba(23,162,162,.12); }
+  #list li span { font-size: 12px; color: #888; white-space: nowrap; }
   #tip { position: fixed; left: 10px; bottom: 68px; display: none; gap: 6px; }
   #tip button { border: 0; border-radius: 16px; padding: 6px 11px; font: inherit; font-size: 13px; color: #222; background: rgba(255,255,255,.82); box-shadow: 0 1px 4px rgba(0,0,0,.15); cursor: pointer; }
   /* telefon: šipky vlevo, aby se nepřekrývaly s plánkem sálů */
@@ -61,10 +71,12 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="list" role="dialog" aria-label="Seznam obrazů"><div class="lh">Obrazy ve VR galerii<button id="listX" aria-label="Zavřít">×</button></div><ul id="listUl"></ul></div>
 
 <div class="bar">
   <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 31 obrazů</span></div>
   <div class="bbtns"><button class="btn" id="mus" title="Hudba zapnuta / vypnuta" aria-label="Vypnout hudbu">♫</button>
+  <button class="btn" id="find" title="Seznam obrazů" aria-label="Seznam obrazů" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5"/><path d="M7 8.2a3.4 3.4 0 0 1 2.6-1.9" stroke-width="1.6"/></svg></button>
   <button class="btn" id="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button></div>
 </div>
 
@@ -1572,6 +1584,33 @@ function vrStart(EXTRA) {
   }
   function userTookOver() { path = []; onArrive = null; hideTip(); if (playing) setPlaying(false); }
 
+  /* SEZNAM OBRAZŮ (lupa): všechny obrazy, které ve VR visí, podle abecedy; klepnutí na název přenese diváka
+     přímo do sálu před vybraný obraz (bez procházení) a ukáže kartu jako tlačítka ⏭ ⏮. Díly vícedílných obrazů bez štítku se nevypisují. */
+  var listEl = document.getElementById('list'), listUl = document.getElementById('listUl'), findBtn = document.getElementById('find');
+  function jumpTo(i) {
+    userTookOver(); hideCard();
+    var pz = viewPose(i, isPhone());
+    st.x = pz.x; st.z = pz.z; st.yaw = pz.yaw; st.pitch = pz.pitch !== undefined ? pz.pitch : 0.04; st.level = pz.lv || 0; st.onStair = false;
+    focus(i);
+  }
+  function listShow(on) {
+    listEl.classList.toggle('on', on); findBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (!on) return;
+    hideCard(); hideTip(); listUl.innerHTML = '';
+    PAINTINGS.map(function (p, i) { return { p: p, i: i }; })
+      .filter(function (o) { return views[o.i] && !o.p.nolabel; })
+      .sort(function (a, b) { return (a.p.fullTitle || a.p.title).localeCompare(b.p.fullTitle || b.p.title, 'cs'); })
+      .forEach(function (o) {
+        var li = document.createElement('li'), b = document.createElement('button'), sp = document.createElement('span');
+        b.textContent = o.p.title; sp.textContent = 'sál ' + o.p.room; b.appendChild(sp);
+        b.addEventListener('click', function () { listShow(false); jumpTo(o.i); });
+        li.appendChild(b); listUl.appendChild(li);
+      });
+  }
+  findBtn.addEventListener('click', function () { listShow(!listEl.classList.contains('on')); });
+  document.getElementById('listX').addEventListener('click', function () { listShow(false); });
+  ['pointerdown', 'touchstart', 'mousedown', 'wheel'].forEach(function (ev) { listEl.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
+  window.addEventListener('pointerdown', function (e) { if (listEl.classList.contains('on') && !listEl.contains(e.target) && !findBtn.contains(e.target)) listShow(false); });
   document.getElementById('next').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(1); });
   document.getElementById('prev').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(-1); });
   document.getElementById('play').addEventListener('click', function () { setPlaying(!playing); });
