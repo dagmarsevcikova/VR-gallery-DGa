@@ -1482,9 +1482,7 @@ function vrStart(EXTRA) {
       hideCard(); tipP = p; tipEl.style.display = 'flex';
       document.getElementById('tipQr').style.display = qrOf(p) ? '' : 'none';
     } else showPainting(p);
-    go(viewPose(cur, phone), function () {
-      if (playing) { clearTimeout(playTimer); playTimer = setTimeout(function () { if (playing) tourStep(tourDir); }, 4500); }
-    });
+    go(viewPose(cur, phone));
     hideHint();
   }
   function tourEnd() {   /* konec prohlídky: zpět do sálu 1, pohled na stěnu 1J */
@@ -1500,10 +1498,23 @@ function vrStart(EXTRA) {
     tourPos = tourPos >= L.length ? 0 : tourPos + 1;
     if (tourPos >= L.length) tourEnd(); else focus(L[tourPos]);
   }
+  /* ▶ AUTOMATICKÁ PROHLÍDKA: sály v pořadí TOUR_ROOMS, v každém divák dojde doprostřed a pomalu se otočí
+     jednou dokola po směru hodinových ručiček (SPIN_S sekund); na konci zpět do sálu 1 s pohledem na 1J.
+     ⏸ prohlídku zastaví, další ▶ pokračuje od sálu, kde se zastavila. */
+  var SPIN_S = 30, playRoomI = -1, spinLeft = 0;
+  function playNext() {
+    var L = TOUR_ROOMS.filter(function (n) { var r = roomByN(n); return r && !r.closed; });
+    playRoomI++; spinLeft = 0;
+    if (playRoomI >= L.length) { playRoomI = -1; tourEnd(); return; }
+    var r = roomByN(L[playRoomI]), t = { x: r.cx, z: r.cz, lv: 0 };
+    pushOut(t); hideCard(); hideTip(); countEl.textContent = 'Sál ' + r.n;
+    go(t, function () { if (playing) spinLeft = Math.PI * 2; });
+  }
   function setPlaying(on) {
-    playing = on; clearTimeout(playTimer);
+    playing = on; clearTimeout(playTimer); spinLeft = 0;
     document.getElementById('play').textContent = on ? '⏸' : '▶';
-    if (on) tourStep(tourDir);
+    if (on) { if (playRoomI >= 0) playRoomI--; playNext(); }
+    else { path = []; onArrive = null; }
   }
   function userTookOver() { path = []; onArrive = null; hideTip(); if (playing) setPlaying(false); }
 
@@ -1623,6 +1634,11 @@ function vrStart(EXTRA) {
       st.x = np.x; st.z = np.z;
     }
 
+    if (playing && spinLeft > 0 && !path.length) {   /* otáčení po směru hodinových ručiček */
+      var sa = Math.min(spinLeft, dt * Math.PI * 2 / SPIN_S);
+      st.yaw -= sa; spinLeft -= sa; st.pitch += (0.04 - st.pitch) * (1 - Math.exp(-dt * 3));
+      if (spinLeft <= 0) playNext();
+    }
     if (path.length) {
       var wp = path[0], fin = path.length === 1;
       var dx = wp.x - st.x, dz = wp.z - st.z, dist = Math.sqrt(dx * dx + dz * dz);
