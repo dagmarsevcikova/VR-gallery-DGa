@@ -36,6 +36,7 @@
   #flags button { width: 44px; height: 32px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; overflow: hidden; opacity: .55; }
   #flags button.on { border-color: #17a2a2; opacity: 1; }
   #flags svg { width: 100%; height: 100%; display: block; }
+  #card #cqr { display: none; width: 100%; max-width: 240px; height: auto; margin: 12px auto 0; image-rendering: pixelated; }
   #card audio { width: 100%; margin-top: 10px; height: 36px; }
   #mini { position: fixed; right: 16px; bottom: 12px; width: 140px; padding: 4px; box-sizing: border-box; border-radius: 10px; background: rgba(255,255,255,.72); box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
   #mini canvas { width: 100%; display: block; }
@@ -58,6 +59,7 @@
   <div class="sold" id="csold" title="prodáno" aria-label="prodáno"></div>
   <div id="flags"><button data-l="cz" aria-label="Česky"><svg viewBox="0 0 30 20"><rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#d7141a"/><path d="M0 0L15 10 0 20z" fill="#11457e"/></svg></button><button data-l="en" aria-label="English"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.5"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.5"/></svg></button><button data-l="es" aria-label="Español"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/></svg></button><button data-l="ar" aria-label="العربية"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#1b6b3a"/><text x="15" y="15.5" font-size="14" text-anchor="middle" fill="#fff">ع</text></svg></button></div>
   <p id="cp"></p>
+  <canvas id="cqr" width="480" height="480" aria-label="QR kód"></canvas>
   <audio id="au" controls preload="none"></audio>
 </div>
 
@@ -964,8 +966,8 @@ function vrStart(EXTRA) {
     var m = 0; PAINTINGS.forEach(function (o) { if (o.seriesRoot === p.seriesRoot) m = Math.max(m, o.h); }); p.lampH = m;
   });
   /* texty ke QR kódům ve 4 jazycích */
-  function qrInfo(title, what, pose) {
-    return { title: title, sub: 'QR kód', pose: pose, s: {
+  function qrInfo(title, what, pose, url) {
+    return { title: title, sub: 'QR kód', pose: pose, qr: url, s: {
       cz: 'Naskenujte QR kód telefonem a otevřete ' + what.cz + ' na webu dagmarsevcikova.cz.',
       en: 'Scan the QR code with your phone to open ' + what.en + ' on dagmarsevcikova.cz.',
       es: 'Escanee el código QR con su teléfono para abrir ' + what.es + ' en dagmarsevcikova.cz.',
@@ -1029,7 +1031,7 @@ function vrStart(EXTRA) {
     lab.position.set(lx, -h / 2 + LABH / 2, 0.006); grp.add(lab);
     var lpx = gx + lx * wl.nz, lpz = gz - lx * wl.nx;
     lab.userData.info = qrInfo(p.title + ' – QR kód', { cz: 'stránku obrazu „' + p.title + '“', en: 'the page of the painting “' + p.title + '”', es: 'la página de la obra «' + p.title + '»', ar: 'صفحة اللوحة «' + p.title + '»' },
-      { x: lpx + wl.nx * 1.25, z: lpz + wl.nz * 1.25, yaw: Math.atan2(wl.nx, wl.nz) });
+      { x: lpx + wl.nx * 1.25, z: lpz + wl.nz * 1.25, yaw: Math.atan2(wl.nx, wl.nz) }, pageUrl(p));
     clickables.push(lab);
     if (p.sold) {
       var dot = new THREE.Mesh(new THREE.CircleGeometry(0.035, 32), new THREE.MeshBasicMaterial({ color: 0xd8161b }));
@@ -1135,10 +1137,10 @@ function vrStart(EXTRA) {
     INFO_INTRO.pose = { x: r1.cx, z: wallZ0 - 3.2, yaw: Math.PI };
     hotspot(intro, fx(525), fy(217), 440 * s * WW / Wc, 295 * s * H / Hc, INFO_INTRO);
     var qi = qrInfo('QR kód – galerie obrazů', { cz: 'galerii obrazů', en: 'the painting gallery', es: 'la galería de obras', ar: 'معرض اللوحات' },
-      { x: r1.cx - fx(620.5), z: wallZ0 - 1.3, yaw: Math.PI });
+      { x: r1.cx - fx(620.5), z: wallZ0 - 1.3, yaw: Math.PI }, 'https://www.dagmarsevcikova.cz/galerie/');
     hotspot(intro, fx(620.5), fy(463.5), 70 * s * WW / Wc, 70 * s * H / Hc, qi);
     if (INSTAGRAM_URL) hotspot(intro, fx(692.5), fy(463.5), 70 * s * WW / Wc, 70 * s * H / Hc,
-      qrInfo('QR kód – Instagram', { cz: 'profil na Instagramu', en: 'the Instagram profile', es: 'el perfil de Instagram', ar: 'حساب إنستغرام' }, { x: r1.cx - fx(692.5), z: wallZ0 - 1.3, yaw: Math.PI }));
+      qrInfo('QR kód – Instagram', { cz: 'profil na Instagramu', en: 'the Instagram profile', es: 'el perfil de Instagram', ar: 'حساب إنستغرام' }, { x: r1.cx - fx(692.5), z: wallZ0 - 1.3, yaw: Math.PI }, INSTAGRAM_URL));
   })();
 
   /* sál 6: černá stěna u sálu 4 – bílé logo DGA a adresy webu */
@@ -1388,6 +1390,10 @@ function vrStart(EXTRA) {
     au.pause();
     if (p.audios) setLang('cz');
     else if (p.audio) { au.src = p.audio; au.style.display = 'block'; } else { au.removeAttribute('src'); au.style.display = 'none'; }
+    /* u QR kódu ukáže karta pod textem velký QR kód */
+    var cq = document.getElementById('cqr');
+    if (p.qr) { var g = cq.getContext('2d'); g.clearRect(0, 0, 480, 480); drawQR(g, p.qr, 40, 40, 400); cq.style.display = 'block'; }
+    else cq.style.display = 'none';
     card.style.display = 'block';
   }
   function hideCard() { card.style.display = 'none'; au.pause(); }
