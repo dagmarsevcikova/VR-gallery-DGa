@@ -41,6 +41,8 @@
   #card audio { width: 100%; margin-top: 10px; height: 36px; }
   #mini { position: fixed; right: 16px; bottom: 12px; width: 140px; padding: 4px; box-sizing: border-box; border-radius: 10px; background: rgba(255,255,255,.72); box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
   #mini canvas { width: 100%; display: block; }
+  .bbtns { display: flex; gap: 8px; }
+  #mus.off { opacity: .45; text-decoration: line-through; }
   #tip { position: fixed; left: 10px; bottom: 68px; display: none; gap: 6px; }
   #tip button { border: 0; border-radius: 16px; padding: 6px 11px; font: inherit; font-size: 13px; color: #222; background: rgba(255,255,255,.82); box-shadow: 0 1px 4px rgba(0,0,0,.15); cursor: pointer; }
   /* telefon: šipky vlevo, aby se nepřekrývaly s plánkem sálů */
@@ -62,7 +64,8 @@
 
 <div class="bar">
   <div class="title"><b>Dagmar Ševčíková</b> · virtuální galerie<span>9 sálů · 31 obrazů</span></div>
-  <button class="btn" id="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
+  <div class="bbtns"><button class="btn" id="mus" title="Hudba zapnuta / vypnuta" aria-label="Vypnout hudbu">♫</button>
+  <button class="btn" id="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button></div>
 </div>
 
 <div id="card">
@@ -1521,6 +1524,51 @@ function vrStart(EXTRA) {
   document.getElementById('next').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(1); });
   document.getElementById('prev').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(-1); });
   document.getElementById('play').addEventListener('click', function () { setPlaying(!playing); });
+  /* HUDBA V POZADÍ: volná nahrávka (Pixabay), hraje dokola 3 s po otevření galerie.
+     Prohlížeče pustí zvuk až po prvním klepnutí návštěvníka – pak hudba začne hned (nejdřív 3 s po otevření).
+     Když hraje nahrávka u obrazu, hudba se ztiší na MUSIC_DUCK (20 % hlasitosti nahrávky), po jejím zastavení se vrátí. */
+  var MUSIC = ['hudba/klidny-klavir.mp3'];   /* „Calm Piano“ od AtlasAudio z Pixabay (licence Pixabay: zdarma, bez uvádění autora), vybrala Dáša; více skladeb = hrají po sobě dokola */
+  var MUSIC_VOL = 0.5, MUSIC_DUCK = 0.2;
+  var bgm = new Audio(), bgmI = 0, actx = null, bgmGain = null, musicOn = true, musicStarted = false, musicReady = false;
+  var musBtn = document.getElementById('mus');
+  bgm.preload = 'auto'; bgm.src = MUSIC[0];
+  bgm.addEventListener('ended', function () { bgmI = (bgmI + 1) % MUSIC.length; bgm.src = MUSIC[bgmI]; if (musicOn) bgm.play().catch(function () {}); });
+  function musicLevel() { return !musicOn ? 0 : (au.src && !au.paused && !au.ended ? MUSIC_DUCK : MUSIC_VOL); }
+  function setMusicLevel(t) {
+    var v = musicLevel();
+    if (bgmGain) { bgmGain.gain.cancelScheduledValues(actx.currentTime); bgmGain.gain.setTargetAtTime(v, actx.currentTime, t || 0.4); }
+    else bgm.volume = v;
+  }
+  function audioUnlock() {   /* zvuk smí začít jen při klepnutí – připraví zesilovač (funguje i na iPhonu) */
+    try {
+      if (!actx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) { actx = new AC(); bgmGain = actx.createGain(); bgmGain.gain.value = 0; actx.createMediaElementSource(bgm).connect(bgmGain); bgmGain.connect(actx.destination); }
+      }
+      if (actx && actx.state === 'suspended') actx.resume();
+    } catch (e) { bgmGain = null; }
+  }
+  function musicStart() {
+    if (musicStarted || !musicOn || !musicReady) return;
+    var p = bgm.play();
+    var ok = function () { musicStarted = true; setMusicLevel(1.2); };
+    if (p && p.then) p.then(ok).catch(function () {}); else ok();
+  }
+  function onFirstTouch() {
+    audioUnlock();
+    if (musicReady) musicStart();
+    else if (!musicStarted) { var p = bgm.play(); if (p && p.then) p.then(function () { if (!musicReady) bgm.pause(); }).catch(function () {}); }   /* odemkne přehrávání, hraje až po 3 s */
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { window.addEventListener(ev, onFirstTouch, true); });
+  setTimeout(function () { musicReady = true; if (bgmGain) bgmGain.gain.value = 0; else bgm.volume = 0; musicStart(); }, Math.max(0, 3000 - performance.now()));
+  au.addEventListener('play', function () { setMusicLevel(0.3); });
+  au.addEventListener('pause', function () { setMusicLevel(0.8); });
+  au.addEventListener('ended', function () { setMusicLevel(0.8); });
+  musBtn.addEventListener('click', function () {
+    musicOn = !musicOn;
+    musBtn.classList.toggle('off', !musicOn); musBtn.setAttribute('aria-label', musicOn ? 'Vypnout hudbu' : 'Zapnout hudbu');
+    if (musicOn) { musicReady = true; musicStarted = false; musicStart(); } else { setMusicLevel(0.2); setTimeout(function () { if (!musicOn) bgm.pause(); }, 800); }
+  });
   document.getElementById('fs').addEventListener('click', function () {
     try {
       if (document.fullscreenElement) { document.exitFullscreen(); }
