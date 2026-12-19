@@ -1543,7 +1543,7 @@ function vrStart(EXTRA) {
     try {
       if (!actx) {
         var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) { actx = new AC(); bgmGain = actx.createGain(); bgmGain.gain.value = 0; actx.createMediaElementSource(bgm).connect(bgmGain); bgmGain.connect(actx.destination); }
+        if (AC) { actx = new AC(); bgmGain = actx.createGain(); bgmGain.gain.value = musicStarted ? musicLevel() : 0; bgm.volume = 1; actx.createMediaElementSource(bgm).connect(bgmGain); bgmGain.connect(actx.destination); }   /* hudba už mohla hrát sama (Chrome to u známých stránek dovolí) – pak hraje dál stejně nahlas */
       }
       if (actx && actx.state === 'suspended') actx.resume();
     } catch (e) { bgmGain = null; }
