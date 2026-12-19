@@ -1435,7 +1435,7 @@ function vrStart(EXTRA) {
     var hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
     var w = v.w, sh = 0, d, pitch, tn = Math.tan(vf / 2), tnH = Math.tan(hf / 2);
     if (!withLabel) {
-      d = clamp(Math.max((v.h / 2) / tn, (w / 2) / tnH) * 1.45, 1.7, v.maxD);
+      d = clamp(Math.max((v.h / 2) / tn, (w / 2) / tnH) * 2.0, 2.2, v.maxD);   /* 2.0: obraz zabírá asi polovinu výšky obrazovky, je vidět i okolí (Dáša 19. 12. 2026) */
       return { x: v.gx + v.nx * d, z: v.gz + v.nz * d, yaw: Math.atan2(v.nx, v.nz), lv: v.lv };
     }
     /* telefon: obraz + štítek ve volném pásu obrazovky (pod nadpisem, nad joystickem / vedle něj), pohled lehce skloněný */
