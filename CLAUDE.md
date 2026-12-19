@@ -41,6 +41,7 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 - Obraz, který je napevno v `PAINTINGS`, má přednost (z webu se nebere). Seznam napevno zapsaných obrazů má web v `app/vr_static.php` – po přidání obrazu napevno ho přegeneruj.
 
 ## Pravidla vzhledu
+- Prohlídka (tlačítka ⏭ a ⏮): sály v pořadí 1, 2, 3, 4, 9, 6, 8, 5, 7, 10 (`TOUR_ROOMS`), v každém sále od dveří, kterými divák přišel; ⏭ začíná pravou stěnou, ⏮ levou. Na konci se divák vrátí do sálu 1 s pohledem na 1J. Sál 1 se bere jako vstup od stěny 1J. Zavřené sály se přeskočí.
 - Obrazy jsou 3D, bez rámu, boky z okrajových pixelů fotky.
 - Na stěně jen červená tečka „prodáno“ (žádná cena na štítku).
 - Karta po klepnutí na obraz ukazuje celý název, rozměr, cenu nebo stav (Prodáno, Rezervováno) a celý text ve 4 jazycích (cz, en, es, ar podle vlajek; cena v CZK česky, v € v ostatních jazycích) – Dáša si to přála 18. a 19. 12. 2026. Kde web má nahrávku příběhu, karta ji přehraje. Údaje jsou v `WEB_INFO` (stažené z www.dagmarsevcikova.cz/galerie/obraz/<id>/ a /en|es|ar/gallery/painting/<id>/); při změně ceny nebo stavu na webu je potřeba `WEB_INFO` aktualizovat.

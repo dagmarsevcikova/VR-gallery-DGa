@@ -1399,25 +1399,75 @@ function vrStart(EXTRA) {
   function hideCard() { card.style.display = 'none'; au.pause(); }
   document.getElementById('cardx').addEventListener('click', hideCard);
 
+  /* PROHLÍDKA (⏭ a ⏮): sály v pořadí TOUR_ROOMS, v každém sále se začíná u dveří, kterými divák přišel.
+     ⏭ = nejdřív pravá stěna (proti směru hodin), ⏮ = nejdřív levá stěna (po směru hodin).
+     Po posledním obrazu se divák vrátí do sálu 1 s pohledem na stěnu 1J (úvodní text). Sál 1 se bere, jako by se do něj vešlo od stěny 1J. */
+  var TOUR_ROOMS = [1, 2, 3, 4, 9, 6, 8, 5, 7, 10], TOURS = {}, tourDir = 1, tourPos = -1;
+  function entryDoor(n, from) {   /* bod průchodu, kterým se vejde do sálu n ze sálu from (cesta přes průchody) */
+    var r = roomByN(n);
+    if (from === null) return { x: r.cx, z: r.z + r.d };
+    var prev = {}, via = {}, queue = [from], seen = {}, c, j, p, o;
+    seen[from] = true;
+    while (queue.length) {
+      c = queue.shift(); if (c === n) break;
+      for (j = 0; j < PASS.length; j++) {
+        p = PASS[j]; o = p.a === c ? p.b : (p.b === c ? p.a : null);
+        if (o !== null && !seen[o]) { seen[o] = true; prev[o] = c; via[o] = p; queue.push(o); }
+      }
+    }
+    return via[n] ? { x: via[n].x, z: via[n].z } : { x: r.cx, z: r.z + r.d };
+  }
+  function tourList(dir) {
+    if (TOURS[dir]) return TOURS[dir];
+    var out = [], from = null, TWO = Math.PI * 2;
+    TOUR_ROOMS.forEach(function (n) {
+      var r = roomByN(n); if (!r || r.closed) return;
+      var dp = entryDoor(n, from), ad = Math.atan2(dp.z - r.cz, dp.x - r.cx), list = [];
+      PAINTINGS.forEach(function (p, i) {
+        if (p.room !== n || !views[i]) return;
+        var a = Math.atan2(views[i].gz - r.cz, views[i].gx - r.cx), k = dir > 0 ? ad - a : a - ad;
+        k = ((k % TWO) + TWO) % TWO; if (k > TWO - 1e-6) k = 0;
+        list.push({ i: i, k: k });
+      });
+      list.sort(function (a, b) { return a.k - b.k || a.i - b.i; });
+      list.forEach(function (o) { out.push(o.i); });
+      from = n;
+    });
+    return (TOURS[dir] = out);
+  }
   function focus(i) {
     cur = (i + PAINTINGS.length) % PAINTINGS.length;
+    tourPos = tourList(tourDir).indexOf(cur);
     var p = PAINTINGS[cur];
-    countEl.textContent = (cur + 1) + ' / ' + PAINTINGS.length;
+    countEl.textContent = (tourPos + 1) + ' / ' + PAINTINGS.length;
     showPainting(p);
     go(viewPose(cur), function () {
-      if (playing) { clearTimeout(playTimer); playTimer = setTimeout(function () { if (playing) focus(cur + 1); }, 4500); }
+      if (playing) { clearTimeout(playTimer); playTimer = setTimeout(function () { if (playing) tourStep(tourDir); }, 4500); }
     });
     hideHint();
+  }
+  function tourEnd() {   /* konec prohlídky: zpět do sálu 1, pohled na stěnu 1J */
+    var L = tourList(tourDir);
+    tourPos = L.length; cur = -1; hideCard(); countEl.textContent = '–';
+    if (playing) { playing = false; clearTimeout(playTimer); document.getElementById('play').textContent = '▶'; }
+    go(INFO_INTRO.pose); hideHint();
+  }
+  function tourStep(dir) {
+    var L;
+    if (dir !== tourDir) { tourDir = dir; L = tourList(dir); tourPos = cur >= 0 ? L.indexOf(cur) : -1; }
+    L = tourList(dir);
+    tourPos = tourPos >= L.length ? 0 : tourPos + 1;
+    if (tourPos >= L.length) tourEnd(); else focus(L[tourPos]);
   }
   function setPlaying(on) {
     playing = on; clearTimeout(playTimer);
     document.getElementById('play').textContent = on ? '⏸' : '▶';
-    if (on) focus(cur + 1);
+    if (on) tourStep(tourDir);
   }
   function userTookOver() { path = []; onArrive = null; if (playing) setPlaying(false); }
 
-  document.getElementById('next').addEventListener('click', function () { if (playing) setPlaying(false); focus(cur + 1); });
-  document.getElementById('prev').addEventListener('click', function () { if (playing) setPlaying(false); focus(cur < 0 ? PAINTINGS.length - 1 : cur - 1); });
+  document.getElementById('next').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(1); });
+  document.getElementById('prev').addEventListener('click', function () { if (playing) setPlaying(false); tourStep(-1); });
   document.getElementById('play').addEventListener('click', function () { setPlaying(!playing); });
   document.getElementById('fs').addEventListener('click', function () {
     try {
