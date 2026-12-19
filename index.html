@@ -1501,7 +1501,7 @@ function vrStart(EXTRA) {
   /* ▶ AUTOMATICKÁ PROHLÍDKA: sály v pořadí TOUR_ROOMS, v každém divák dojde doprostřed a pomalu se otočí
      jednou dokola po směru hodinových ručiček (SPIN_S sekund); na konci zpět do sálu 1 s pohledem na 1J.
      ⏸ prohlídku zastaví, další ▶ pokračuje od sálu, kde se zastavila. */
-  var SPIN_S = 30, playRoomI = -1, spinLeft = 0;
+  var SPIN_S = 20, playRoomI = -1, spinLeft = 0;
   function playNext() {
     var L = TOUR_ROOMS.filter(function (n) { var r = roomByN(n); return r && !r.closed; });
     playRoomI++; spinLeft = 0;
