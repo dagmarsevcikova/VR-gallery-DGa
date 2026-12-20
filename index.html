@@ -1442,7 +1442,8 @@ function vrStart(EXTRA) {
     var r = roomAtPoint(MINX + (px - ox) / sc, MINZ + (pz - oz) / sc), j = r && JUMP[r.n];
     if (!j) return;
     userTookOver();
-    st.x = r.cx; st.z = r.cz; pushOut(st); st.yaw = j[2]; st.pitch = 0.04; st.level = 0; st.onStair = false;   /* divák vždy doprostřed sálu (směr pohledu podle JUMP) */
+    var jp = roomJumpPose(r.n);
+    st.x = jp.x; st.z = jp.z; st.yaw = jp.yaw; st.pitch = 0.04; st.level = 0; st.onStair = false;   /* divák ve dveřích čelem do sálu (roomJumpPose) */
   });
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) { mm.addEventListener(ev, function (e) { e.stopPropagation(); }); });
 
@@ -1624,7 +1625,17 @@ function vrStart(EXTRA) {
         if (o !== null && !seen[o]) { seen[o] = true; prev[o] = c; via[o] = p; queue.push(o); }
       }
     }
-    return via[n] ? { x: via[n].x, z: via[n].z } : { x: r.cx, z: r.z + r.d };
+    return via[n] ? { x: via[n].x, z: via[n].z, p: via[n] } : { x: r.cx, z: r.z + r.d };
+  }
+  /* klepnutí na číslo sálu v plánku: divák stojí ve dveřích, kterými se do sálu přijde při prohlídce (z předchozího sálu v TOUR_ROOMS),
+     čelem do sálu; v sále 1 stojí u stěny 1J čelem do sálu (přání Dáši 20. 12. 2026) */
+  function roomJumpPose(n) {
+    var r = roomByN(n), i = TOUR_ROOMS.indexOf(n), from = null, k, dp, p, sg, IN = 0.45;
+    for (k = i - 1; k >= 0; k--) { var q = roomByN(TOUR_ROOMS[k]); if (q && !q.closed) { from = TOUR_ROOMS[k]; break; } }
+    dp = n === 1 || from === null ? null : entryDoor(n, from); p = dp && dp.p;
+    if (!p) return { x: r.cx, z: r.z + r.d - 0.8, yaw: 0 };
+    if (p.ax === 'z') { sg = r.cz > p.k ? 1 : -1; return { x: p.c, z: p.k + sg * IN, yaw: sg > 0 ? Math.PI : 0 }; }
+    sg = r.cx > p.k ? 1 : -1; return { x: p.k + sg * IN, z: p.c, yaw: sg > 0 ? -Math.PI / 2 : Math.PI / 2 };
   }
   function tourList(dir) {
     if (TOURS[dir]) return TOURS[dir];
