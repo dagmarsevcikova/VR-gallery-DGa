@@ -322,7 +322,7 @@ function vrStart(EXTRA) {
       fly: { img: 'obrazy/turmalin-motyli.png', x: 6.0, y: 5.9, w: 95.2, h: 101.8 },   /* motýli mimo plátno (z fotky na bílém pozadí z webu) */
       s: { cz: '', en: '', es: '', ar: '' } },
     /* Onyx – Strength: tajný obraz, který se nikde neukazuje – visí jen plátno přikryté bílou látkou (obrázek látky poslala Dáša 19. 12. 2026; ne fotka obrazu). labGap: štítek dál od obrazu, aby ho nepřekryly cípy látky */
-    { id: 10416, title: 'Onyx – Strength', w: 80, h: 80, room: 9, wall: 'Ta', sold: true, darkLab: true, img: 'obrazy/onyx-zakryty.jpg', audio: '', labGap: 12,
+    { id: 10416, title: 'Onyx – Strength', w: 80, h: 80, room: 9, wall: 'Ta', sold: true, img: 'obrazy/onyx-zakryty.jpg', audio: '', labGap: 12,
       fly: { img: 'obrazy/onyx-latka.png', x: -2.6, y: 2.9, w: 91.8, h: 99.8 },   /* látka s černými motýly přes okraje plátna (Dášin obrázek 20. 12. 2026) */
       s: { cz: '', en: '', es: '', ar: '' } }
   ];
@@ -786,8 +786,12 @@ function vrStart(EXTRA) {
       ts.lineTo(tb + tt - ts2, td - tt); ts.lineTo(-(tb + tt - ts2), td - tt); ts.lineTo(-(ta - ts2), 0); ts.closePath();
       var tw = new THREE.Mesh(new THREE.ExtrudeGeometry(ts, { depth: H, bevelEnabled: false }), wallMat);
       tw.rotation.x = -Math.PI / 2; tw.position.set(tx, 0, tz); scene.add(tw);
-      var tbl = new THREE.Mesh(new THREE.PlaneGeometry(2 * tb, H), new THREE.MeshBasicMaterial({ color: 0x373737 }));   /* plocha a (čelní) je středně šedá – přání Dáši 20. 12. 2026 (černá byla moc) */
+      var tbl = new THREE.Mesh(new THREE.PlaneGeometry(2 * tb, H), new THREE.MeshBasicMaterial({ color: 0x868686 }));   /* plocha a (čelní) je světle šedá (#c0c0c0 na obrazovce) – přání Dáši 20. 12. 2026 */
       tbl.rotation.y = Math.PI; tbl.position.set(tx, H / 2, tz - td - 0.004); scene.add(tbl);
+      [-1, 1].forEach(function (sd) {   /* plochy b (západ) a c (východ) jsou o půlku světlejší než a (#e0e0e0 na obrazovce) */
+        var sx2 = (ta + tb) / 2, q = new THREE.Mesh(new THREE.PlaneGeometry(tl, H), new THREE.MeshBasicMaterial({ color: 0xbebebe }));
+        q.rotation.y = sd * 3 * Math.PI / 4; q.position.set(tx + sd * sx2 + sd * 0.004 * Math.SQRT1_2, H / 2, tz - td / 2 - 0.004 * Math.SQRT1_2); scene.add(q);
+      });
       OBST.push({ x0: tx - tb, x1: tx + tb, z0: tz - td - 0.02, z1: tz - td + tt + 0.02 });
       for (k = 0; k < 6; k++) { var to = (k + 0.5) * td / 6; [-1, 1].forEach(function (sd) { var cxk = tx + sd * (ta - to); OBST.push({ x0: cxk - 0.12, x1: cxk + 0.12, z0: tz - to - 0.12, z1: tz - to + 0.12 }); }); }
     }
