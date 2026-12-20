@@ -707,14 +707,16 @@ function vrStart(EXTRA) {
   function part(geo, mat, x, y, z, grp) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); grp.add(m); return m; }
   function seatGroup(x, z, rot) { var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g); return g; }
   /* černá kožená taburetka 64 × 64 cm: kožený sokl, nahoře 4 × 4 prošívané polštářky, stříbrné nožky */
-  function leatherOttoman(x, z) {
+  function leatherOttoman(x, z, sc) {   /* sc = zvětšení (v sálech 8 a 9 o polovinu větší, přání Dáši 20. 12. 2026) */
+    sc = sc || 1;
     var g = seatGroup(x, z, 0), S = 0.64, c = S / 4, i, k, p;
     part(new THREE.BoxGeometry(S, 0.27, S), leather, 0, 0.035 + 0.135, 0, g);
     [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { part(new THREE.BoxGeometry(0.05, 0.035, 0.05), footMat, a * (S / 2 - 0.06), 0.0175, b * (S / 2 - 0.06), g); }); });
     for (i = 0; i < 4; i++) for (k = 0; k < 4; k++) {
       p = part(puffGeo, leather, -S / 2 + c * (i + 0.5), 0.315, -S / 2 + c * (k + 0.5), g); p.scale.set(c * 0.62, 0.05, c * 0.62);
     }
-    OBST.push({ x0: x - 0.36, x1: x + 0.36, z0: z - 0.36, z1: z + 0.36, furn: true });
+    g.scale.set(sc, sc, sc);
+    OBST.push({ x0: x - 0.36 * sc, x1: x + 0.36 * sc, z0: z - 0.36 * sc, z1: z + 0.36 * sc, furn: true });
   }
   /* petrolejová sametová taburetka 70 × 56 cm: dva díly se švem, prošívání knoflíky, černé nožky se zlatou špičkou */
   var velvetTopTex = null, velvetSideTex = null;
@@ -779,6 +781,9 @@ function vrStart(EXTRA) {
     var noGreen = n >= 8, noBlack = n === 4 || n === 5;
     var rug = new THREE.Mesh(new THREE.CircleGeometry(rad, 56), rugMat);   /* koberec zůstává původní (přání Dáši 20. 12. 2026) */
     rug.rotation.x = -Math.PI / 2; rug.position.set(x, 0.008, z); scene.add(rug);
+    /* sál 5: jen dvě zelené taburetky uprostřed koberce; sály 8 a 9: jen černá taburetka uprostřed, o polovinu větší (přání Dáši 20. 12. 2026) */
+    if (n === 5) { pouf(x - 0.45, z, seatGrey); pouf(x + 0.45, z, seatGrey); return; }
+    if (n === 8 || n === 9) { leatherOttoman(x, z, 1.5); return; }
     benchX(x, z + 0.9, 1.9, seatBlack);
     /* taburetky stojí rovně a souměrně naproti lavici (přání Dáši 20. 12. 2026) */
     if (!noGreen && !noBlack) { pouf(x - 0.9, z - 0.9, seatGrey); pouf(x, z - 0.9, seatBlack); pouf(x + 0.9, z - 0.9, seatGrey); }
