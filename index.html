@@ -896,12 +896,7 @@ function vrStart(EXTRA) {
       ts.lineTo(tb + tt - ts2, td - tt); ts.lineTo(-(tb + tt - ts2), td - tt); ts.lineTo(-(ta - ts2), 0); ts.closePath();
       var tw = new THREE.Mesh(new THREE.ExtrudeGeometry(ts, { depth: H, bevelEnabled: false }), wallMat);
       tw.rotation.x = -Math.PI / 2; tw.position.set(tx, 0, tz); scene.add(tw);
-      var tbl = new THREE.Mesh(new THREE.PlaneGeometry(2 * tb, H), new THREE.MeshBasicMaterial({ color: 0xbebebe }));   /* plocha a (čelní) je světle šedá (#e0e0e0 na obrazovce), stejně jako b a c – přání Dáši 20. 12. 2026 */
-      tbl.rotation.y = Math.PI; tbl.position.set(tx, H / 2, tz - td - 0.004); scene.add(tbl);
-      [-1, 1].forEach(function (sd) {   /* plochy b (západ) a c (východ) jsou o půlku světlejší než a (#e0e0e0 na obrazovce) */
-        var sx2 = (ta + tb) / 2, q = new THREE.Mesh(new THREE.PlaneGeometry(tl, H), new THREE.MeshBasicMaterial({ color: 0xbebebe }));
-        q.rotation.y = sd * 3 * Math.PI / 4; q.position.set(tx + sd * sx2 + sd * 0.004 * Math.SQRT1_2, H / 2, tz - td / 2 - 0.004 * Math.SQRT1_2); scene.add(q);
-      });
+      /* plochy a, b, c jsou zase bílé jako ostatní zdi (přání Dáši 20. 12. 2026) */
       OBST.push({ x0: tx - tb, x1: tx + tb, z0: tz - td - 0.02, z1: tz - td + tt + 0.02 });
       for (k = 0; k < 6; k++) { var to = (k + 0.5) * td / 6; [-1, 1].forEach(function (sd) { var cxk = tx + sd * (ta - to); OBST.push({ x0: cxk - 0.12, x1: cxk + 0.12, z0: tz - to - 0.12, z1: tz - to + 0.12 }); }); }
     }
