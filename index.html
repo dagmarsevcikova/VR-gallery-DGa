@@ -808,22 +808,36 @@ function vrStart(EXTRA) {
     box(c - dw / 2, c + dw / 2, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false);
     WALK.push({ x0: c - dw / 2 + M, x1: c + dw / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
   }
+  /* společné zdi jsou šedé (concrete); v sálech z WHITE_SHARED mají ze strany sálu bílý povrch jako ostatní stěny (přání Dáši 20. 12. 2026: sály 9, 4, 5) */
+  var WHITE_SHARED = { 4: true, 5: true, 9: true };
+  function whiteZ(zb, x0, x1, y0, y1, A, B) {
+    [[A, 1], [B, -1]].forEach(function (q) { if (!WHITE_SHARED[q[0].n]) return;
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), wallMat); if (q[1] < 0) m.rotation.y = Math.PI;
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, zb + q[1] * 0.103); scene.add(m); });
+  }
+  function whiteX(xb, z0, z1, y0, y1, A, B) {
+    [[A, 1], [B, -1]].forEach(function (q) { if (!WHITE_SHARED[q[0].n]) return;
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, y1 - y0), wallMat); m.rotation.y = q[1] * Math.PI / 2;
+      m.position.set(xb + q[1] * 0.103, (y0 + y1) / 2, (z0 + z1) / 2); scene.add(m); });
+  }
   function sharedZ(zb, lo, hi, A, B) {
     var p = findPass(A.n, B.n, lo, hi);
     if (!p && (GLASS_EXT[A.n] || GLASS_EXT[B.n])) { glassWall(zb, lo, hi, null, 0, 4); return; }   /* sál 7: skleněná stěna k zavřeným sálům 10 a 11 zůstává */
-    if (!p) { box(lo, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true); return; }
+    if (!p) { box(lo, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true); whiteZ(zb, lo, hi, 0, H, A, B); return; }
     if (p.glass) { glassWall(zb, lo, hi, p.c, p.wide ? DOOR2 : DOOR, p.wide ? 5 : 0); if (p.wide) box(lo, hi, zb - 0.05, zb + 0.05, DOORH - 0.03, DOORH + 0.03, black, false); return; }   /* sál 6: jedna souvislá vodorovná příčka přes celou skleněnou stěnu */
     box(lo, p.c - DOOR2 / 2, zb - 0.1, zb + 0.1, 0, H, concrete, true);
     box(p.c + DOOR2 / 2, hi, zb - 0.1, zb + 0.1, 0, H, concrete, true);
     box(p.c - DOOR2 / 2, p.c + DOOR2 / 2, zb - 0.1, zb + 0.1, DOORH, H, concrete, false);
+    whiteZ(zb, lo, p.c - DOOR2 / 2, 0, H, A, B); whiteZ(zb, p.c + DOOR2 / 2, hi, 0, H, A, B); whiteZ(zb, p.c - DOOR2 / 2, p.c + DOOR2 / 2, DOORH, H, A, B);
     WALK.push({ x0: p.c - DOOR2 / 2 + M, x1: p.c + DOOR2 / 2 - M, z0: zb - M - 0.05, z1: zb + M + 0.05 });
   }
   function sharedX(xb, lo, hi, A, B) {
     var p = findPass(A.n, B.n, lo, hi);
-    if (!p) { box(xb - 0.1, xb + 0.1, lo, hi, 0, H, concrete, true); return; }
+    if (!p) { box(xb - 0.1, xb + 0.1, lo, hi, 0, H, concrete, true); whiteX(xb, lo, hi, 0, H, A, B); return; }
     box(xb - 0.1, xb + 0.1, lo, p.c - DOOR2 / 2, 0, H, concrete, true);
     box(xb - 0.1, xb + 0.1, p.c + DOOR2 / 2, hi, 0, H, concrete, true);
     box(xb - 0.1, xb + 0.1, p.c - DOOR2 / 2, p.c + DOOR2 / 2, DOORH, H, concrete, false);
+    whiteX(xb, lo, p.c - DOOR2 / 2, 0, H, A, B); whiteX(xb, p.c + DOOR2 / 2, hi, 0, H, A, B); whiteX(xb, p.c - DOOR2 / 2, p.c + DOOR2 / 2, DOORH, H, A, B);
     WALK.push({ x0: xb - M - 0.05, x1: xb + M + 0.05, z0: p.c - DOOR2 / 2 + M, z1: p.c + DOOR2 / 2 - M });
   }
   /* venkovní terén za skleněnými stěnami (světlý trávník do ztracena) */
@@ -866,12 +880,6 @@ function vrStart(EXTRA) {
       [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.6, r.cx + dx + 1.6, r.cz - 1.25, r.cz + 1.25, 2.0, black); });
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1, r.n); rugSet(r.cx + 4.9, r.cz, 2.1, r.n); }
-    if (r.n === 9) {   /* sál 9: společné zdi se sály 4 (9S vpravo) a 1 (9V) jsou z pohledu sálu 9 bílé jako ostatní stěny – přání Dáši 20. 12. 2026 */
-      var w9n = new THREE.Mesh(new THREE.PlaneGeometry(XE[2] - XE[1], H), wallMat);
-      w9n.position.set((XE[1] + XE[2]) / 2, H / 2, r.z + 0.103); scene.add(w9n);
-      var w9e = new THREE.Mesh(new THREE.PlaneGeometry(r.d, H), wallMat);
-      w9e.rotation.y = -Math.PI / 2; w9e.position.set(r.x + r.w - 0.103, H / 2, r.cz); scene.add(w9e);
-    }
     if (r.n === 9) {   /* bílá zeď ve tvaru lichoběžníku uprostřed jižní stěny (9J), otevřená ke stěně: dvě šikmé stěny (45°) a čelní stěna, každá 250 cm, výška až do stropu */
       var tl = 2.5, td = tl / Math.SQRT2, tb = tl / 2, ta = tb + td, tt = 0.12, ts2 = tt * Math.SQRT2, tx = r.cx, tz = r.z + r.d, ts = new THREE.Shape();
       ts.moveTo(-ta, 0); ts.lineTo(-tb, td); ts.lineTo(tb, td); ts.lineTo(ta, 0); ts.lineTo(ta - ts2, 0);
