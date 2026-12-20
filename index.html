@@ -167,10 +167,6 @@ function vrStart(EXTRA) {
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10378, title: 'Ticho v bouři', w: 100, h: 100, beside: 10377, sold: false, img: 'obrazy/ticho-v-bouri.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
-    { id: 10369, title: 'Křídla emocí', w: 100, h: 100, room: 3, wall: 'W', at: 0.8, sold: true, img: 'obrazy/kridla-emoci-2.jpg', audio: '',
-      s: { cz: '', en: '', es: '', ar: '' } },
-    { id: '10369-1', title: 'Křídla emocí', w: 100, h: 100, beside: 10369, gap: 30, nolabel: true, sold: true, img: 'obrazy/kridla-emoci-1.jpg', audio: '',
-      s: { cz: '', en: '', es: '', ar: '' } },
     /* Bez hranic: jeden obraz z 12 dílů (4 × 3), mezery 10 cm; štítek jen u pravého dolního dílu, jedna lampa nad celým obrazem */
     { id: '10379-1', title: 'Bez hranic', w: 27, h: 27, room: 3, wall: 'W', at: -1.045, dy: 37, nolabel: true, nolamp: true, sold: true, img: 'obrazy/bez-hranic-01.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
@@ -226,13 +222,18 @@ function vrStart(EXTRA) {
     { id: 10330, title: 'Proměna....', w: 100, h: 150, room: 4, wall: 'W', at: -2.5, sold: true, img: 'obrazy/promena.jpg', audio: '',
       fly: { img: 'obrazy/promena-motyli.png', x: 6.4, y: -1.0, w: 168.1, h: 184.3 },
       s: { cz: '', en: '', es: '', ar: '' } },
-    /* sál 4S: zleva Dvojí tvář, Postoj, TO DO...; trojice je uprostřed stěny (i se štítkem posledního obrazu) */
-    { id: 10344, title: 'Dvojí tvář', w: 120, h: 80, room: 4, wall: 'N', at: -2.25, sold: false, img: 'obrazy/dvoji-tvar.jpg', audio: '',
+    /* sál 4S: zleva Dvojí tvář, Postoj, TO DO..., Křídla emocí (2 díly); skupina je uprostřed stěny (i se štítkem posledního obrazu) */
+    { id: 10344, title: 'Dvojí tvář', w: 120, h: 80, room: 4, wall: 'N', at: -4.0, sold: false, img: 'obrazy/dvoji-tvar.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     /* Dáša potvrdila 80 × 120 cm (fotky na webu mají poměr spíš 80 × 100) */
     { id: 10342, title: 'Postoj', w: 80, h: 120, beside: 10344, sold: false, img: 'obrazy/postoj.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     { id: 10328, title: 'TO DO...', w: 100, h: 70, beside: 10342, sold: false, img: 'obrazy/to-do.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    /* Křídla emocí (dva díly, mezera 30 cm, štítek u pravého dílu) – přesunuto ze 3Z na 4S vedle TO DO (přání Dáši 20. 12. 2026) */
+    { id: '10369-1', title: 'Křídla emocí', w: 100, h: 100, beside: 10328, nolabel: true, sold: true, img: 'obrazy/kridla-emoci-1.jpg', audio: '',
+      s: { cz: '', en: '', es: '', ar: '' } },
+    { id: 10369, title: 'Křídla emocí', w: 100, h: 100, beside: '10369-1', gap: 30, sold: true, img: 'obrazy/kridla-emoci-2.jpg', audio: '',
       s: { cz: '', en: '', es: '', ar: '' } },
     /* sál 4V: uprostřed plné části zdi (vedle průchodu do sálu 2) */
     { id: 10376, title: 'CESTY ŽIVOTA', w: 70, h: 110, room: 4, wall: 'E', at: -1.7, sold: true, img: 'obrazy/cesty-zivota.jpg', audio: '',
