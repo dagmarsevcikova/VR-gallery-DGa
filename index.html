@@ -871,6 +871,7 @@ function vrStart(EXTRA) {
     /* sezení a koberce */
     if (r.n === 1) benchZ(r.cx + 2.0, r.cz, 2.6, seatBlack);   /* lavice stranou od pruhů na podlaze, střed sálu zůstává volný pro chůzi */
     if (r.n === 3) benchZ(r.cx + 2.0, r.cz, 2.6, seatGrey);
+    if (r.n === 1 || r.n === 3) benchZ(r.cx - 2.0, r.cz, 2.6, seatGrey);   /* druhá lavice naproti (přání Dáši 20. 12. 2026) */
     if (r.n === 4 || r.n === 5) rugSet(r.cx, r.cz, 2.1, r.n);
     if (r.n === 8) {
       rugSet(r.cx, r.cz, 2.8, r.n);
