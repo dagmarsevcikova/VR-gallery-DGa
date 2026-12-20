@@ -780,6 +780,12 @@ function vrStart(EXTRA) {
       [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.6, r.cx + dx + 1.6, r.cz - 1.25, r.cz + 1.25, 2.0, black); });
     }
     if (r.n === 9) { rugSet(r.cx - 4.1, r.cz, 2.1); rugSet(r.cx + 4.9, r.cz, 2.1); }
+    if (r.n === 9) {   /* sál 9: společné zdi se sály 4 (9S vpravo) a 1 (9V) jsou z pohledu sálu 9 bílé jako ostatní stěny – přání Dáši 20. 12. 2026 */
+      var w9n = new THREE.Mesh(new THREE.PlaneGeometry(XE[2] - XE[1], H), wallMat);
+      w9n.position.set((XE[1] + XE[2]) / 2, H / 2, r.z + 0.103); scene.add(w9n);
+      var w9e = new THREE.Mesh(new THREE.PlaneGeometry(r.d, H), wallMat);
+      w9e.rotation.y = -Math.PI / 2; w9e.position.set(r.x + r.w - 0.103, H / 2, r.cz); scene.add(w9e);
+    }
     if (r.n === 9) {   /* bílá zeď ve tvaru lichoběžníku uprostřed jižní stěny (9J), otevřená ke stěně: dvě šikmé stěny (45°) a čelní stěna, každá 250 cm, výška až do stropu */
       var tl = 2.5, td = tl / Math.SQRT2, tb = tl / 2, ta = tb + td, tt = 0.12, ts2 = tt * Math.SQRT2, tx = r.cx, tz = r.z + r.d, ts = new THREE.Shape();
       ts.moveTo(-ta, 0); ts.lineTo(-tb, td); ts.lineTo(tb, td); ts.lineTo(ta, 0); ts.lineTo(ta - ts2, 0);
