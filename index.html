@@ -707,7 +707,7 @@ function vrStart(EXTRA) {
   function seatGroup(x, z, rot) { var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g); return g; }
   /* černá kožená taburetka 64 × 64 cm: kožený sokl, nahoře 4 × 4 prošívané polštářky, stříbrné nožky */
   function leatherOttoman(x, z) {
-    var g = seatGroup(x, z, (Math.random() - 0.5) * 0.5), S = 0.64, c = S / 4, i, k, p;
+    var g = seatGroup(x, z, 0), S = 0.64, c = S / 4, i, k, p;
     part(new THREE.BoxGeometry(S, 0.27, S), leather, 0, 0.035 + 0.135, 0, g);
     [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { part(new THREE.BoxGeometry(0.05, 0.035, 0.05), footMat, a * (S / 2 - 0.06), 0.0175, b * (S / 2 - 0.06), g); }); });
     for (i = 0; i < 4; i++) for (k = 0; k < 4; k++) {
@@ -735,7 +735,7 @@ function vrStart(EXTRA) {
   }
   function velvetOttoman(x, z) {
     velvetTex();
-    var g = seatGroup(x, z, (Math.random() - 0.5) * 0.5), W = 0.7, D = 0.56;
+    var g = seatGroup(x, z, 0), W = 0.7, D = 0.56;
     var side = new THREE.MeshLambertMaterial({ map: velvetSideTex }), top = new THREE.MeshLambertMaterial({ map: velvetTopTex });
     part(new THREE.BoxGeometry(W, 0.15, D), side, 0, 0.13 + 0.075, 0, g);
     part(new THREE.BoxGeometry(W - 0.012, 0.012, D - 0.012), new THREE.MeshLambertMaterial({ color: 0x0f3c3e }), 0, 0.286, 0, g);
@@ -779,8 +779,10 @@ function vrStart(EXTRA) {
     var rug = new THREE.Mesh(new THREE.CircleGeometry(rad, 56), rugMat);   /* koberec zůstává původní (přání Dáši 20. 12. 2026) */
     rug.rotation.x = -Math.PI / 2; rug.position.set(x, 0.008, z); scene.add(rug);
     benchX(x, z + 0.9, 1.9, seatBlack);
-    if (!noGreen) { pouf(x - 0.7, z - 0.9, seatGrey); pouf(x + 1.2, z - 0.7, seatGrey); }
-    if (!noBlack) pouf(x + 0.3, z - 1.0, seatBlack);
+    /* taburetky stojí rovně a souměrně naproti lavici (přání Dáši 20. 12. 2026) */
+    if (!noGreen && !noBlack) { pouf(x - 0.9, z - 0.9, seatGrey); pouf(x, z - 0.9, seatBlack); pouf(x + 0.9, z - 0.9, seatGrey); }
+    else if (!noGreen) { pouf(x - 0.55, z - 0.9, seatGrey); pouf(x + 0.55, z - 0.9, seatGrey); }
+    else if (!noBlack) pouf(x, z - 0.9, seatBlack);
   }
   function findPass(a, b, lo, hi) {
     for (var i = 0; i < PASS.length; i++) {
