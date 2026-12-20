@@ -689,12 +689,93 @@ function vrStart(EXTRA) {
   }
   /* nábytek (furn) se při chůzi obchází */
   function furn(x0, x1, z0, z1, h, mat) { box(x0, x1, z0, z1, 0, h, mat, true); OBST[OBST.length - 1].furn = true; }
-  function pouf(x, z, mat) { cyl(0.34, 0.34, 0.4, x, 0.2, z, mat); OBST.push({ x0: x - 0.34, x1: x + 0.34, z0: z - 0.34, z1: z + 0.34, furn: true }); }
-  function benchX(x, z, len, mat) { furn(x - len / 2, x + len / 2, z - 0.3, z + 0.3, 0.44, mat); }
-  function benchZ(x, z, len, mat) { furn(x - 0.3, x + 0.3, z - len / 2, z + len / 2, 0.44, mat); }
-  /* kulatý koberec se sezením (sytá černá a sytá šedá) */
+  /* realistické sezení a koberce podle Dášiných obrázků (20. 12. 2026): černá prošívaná kožená taburetka, petrolejová sametová taburetka
+     na nožičkách, šedá prošívaná lavice z látky */
+  function noiseCv(w, h, base, amp) {
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var g = cv.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    var id = g.getImageData(0, 0, w, h), d = id.data, i, n;
+    for (i = 0; i < d.length; i += 4) { n = (Math.random() - 0.5) * amp; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+    g.putImageData(id, 0, 0); return cv;
+  }
+  var leather = new THREE.MeshPhongMaterial({ color: 0x050506, specular: 0x3c3c40, shininess: 30 });
+  var footMat = new THREE.MeshPhongMaterial({ color: 0x9a9da2, specular: 0xffffff, shininess: 80 });
+  var legMat = new THREE.MeshPhongMaterial({ color: 0x141414, specular: 0x333333, shininess: 30 });
+  var brass = new THREE.MeshPhongMaterial({ color: 0xb89b5e, specular: 0xffe6b0, shininess: 90 });
+  var puffGeo = new THREE.SphereGeometry(1, 14, 10);
+  function part(geo, mat, x, y, z, grp) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); grp.add(m); return m; }
+  function seatGroup(x, z, rot) { var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot || 0; scene.add(g); return g; }
+  /* černá kožená taburetka 64 × 64 cm: kožený sokl, nahoře 4 × 4 prošívané polštářky, stříbrné nožky */
+  function leatherOttoman(x, z) {
+    var g = seatGroup(x, z, (Math.random() - 0.5) * 0.5), S = 0.64, c = S / 4, i, k, p;
+    part(new THREE.BoxGeometry(S, 0.27, S), leather, 0, 0.035 + 0.135, 0, g);
+    [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { part(new THREE.BoxGeometry(0.05, 0.035, 0.05), footMat, a * (S / 2 - 0.06), 0.0175, b * (S / 2 - 0.06), g); }); });
+    for (i = 0; i < 4; i++) for (k = 0; k < 4; k++) {
+      p = part(puffGeo, leather, -S / 2 + c * (i + 0.5), 0.315, -S / 2 + c * (k + 0.5), g); p.scale.set(c * 0.62, 0.05, c * 0.62);
+    }
+    OBST.push({ x0: x - 0.36, x1: x + 0.36, z0: z - 0.36, z1: z + 0.36, furn: true });
+  }
+  /* petrolejová sametová taburetka 70 × 56 cm: dva díly se švem, prošívání knoflíky, černé nožky se zlatou špičkou */
+  var velvetTopTex = null, velvetSideTex = null;
+  function velvetTex() {
+    if (velvetTopTex) return;
+    var cv = noiseCv(512, 410, '#1f6b6e', 26), g = cv.getContext('2d'), i, k, bx, by, gr;
+    for (i = 0; i < 4; i++) for (k = 0; k < 3; k++) {
+      bx = 512 * (i + 0.5) / 4 + (k % 2 ? 0 : 0); by = 410 * (k + 0.5) / 3; if (k === 1) bx += 512 / 8; if (k === 1 && i === 3) continue;
+      gr = g.createRadialGradient(bx, by, 2, bx, by, 46); gr.addColorStop(0, 'rgba(0,20,22,0.55)'); gr.addColorStop(1, 'rgba(0,20,22,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(bx, by, 46, 0, 7); g.fill();
+      g.fillStyle = '#0d3d3f'; g.beginPath(); g.arc(bx, by, 6, 0, 7); g.fill();
+    }
+    var eg = g.createLinearGradient(0, 0, 0, 410); eg.addColorStop(0, 'rgba(255,255,255,0.10)'); eg.addColorStop(0.5, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,0.12)');
+    g.fillStyle = eg; g.fillRect(0, 0, 512, 410);
+    velvetTopTex = tex(cv);
+    var sv = noiseCv(256, 64, '#1c6265', 22), sg = sv.getContext('2d'), vg = sg.createLinearGradient(0, 0, 0, 64);
+    vg.addColorStop(0, 'rgba(255,255,255,0.12)'); vg.addColorStop(0.3, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.25)'); sg.fillStyle = vg; sg.fillRect(0, 0, 256, 64);
+    velvetSideTex = tex(sv);
+  }
+  function velvetOttoman(x, z) {
+    velvetTex();
+    var g = seatGroup(x, z, (Math.random() - 0.5) * 0.5), W = 0.7, D = 0.56;
+    var side = new THREE.MeshLambertMaterial({ map: velvetSideTex }), top = new THREE.MeshLambertMaterial({ map: velvetTopTex });
+    part(new THREE.BoxGeometry(W, 0.15, D), side, 0, 0.13 + 0.075, 0, g);
+    part(new THREE.BoxGeometry(W - 0.012, 0.012, D - 0.012), new THREE.MeshLambertMaterial({ color: 0x0f3c3e }), 0, 0.286, 0, g);
+    part(new THREE.BoxGeometry(W, 0.14, D), [side, side, top, side, side, side], 0, 0.292 + 0.07, 0, g);
+    [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) {
+      part(new THREE.CylinderGeometry(0.022, 0.015, 0.11, 10), legMat, a * (W / 2 - 0.06), 0.02 + 0.055, b * (D / 2 - 0.06), g);
+      part(new THREE.CylinderGeometry(0.015, 0.014, 0.02, 10), brass, a * (W / 2 - 0.06), 0.01, b * (D / 2 - 0.06), g);
+    }); });
+    OBST.push({ x0: x - 0.38, x1: x + 0.38, z0: z - 0.38, z1: z + 0.38, furn: true });
+  }
+  function pouf(x, z, mat) { if (mat === seatBlack) leatherOttoman(x, z); else velvetOttoman(x, z); }
+  /* šedá prošívaná lavice z látky (hloubka 55 cm, výška 42 cm), čtverce asi 36 cm, dvě tmavé nožky */
+  var benchTexCache = {};
+  function benchMats(len) {
+    var key = len.toFixed(2); if (benchTexCache[key]) return benchTexCache[key];
+    var n = Math.max(2, Math.round(len / 0.36)), TW = 1024, TH = Math.round(TW * 0.55 / len), cv = noiseCv(TW, Math.max(TH, 64), '#a39e96', 16), g = cv.getContext('2d'), i, xx;
+    TH = cv.height;
+    function seam(x0, y0, x1, y1) { g.strokeStyle = 'rgba(80,74,68,0.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 2, y0 + 2); g.lineTo(x1 + 2, y1 + 2); g.stroke(); }
+    for (i = 1; i < n; i++) { xx = TW * i / n; seam(xx, 0, xx, TH); }
+    seam(0, TH / 2, TW, TH / 2);
+    var eg = g.createLinearGradient(0, 0, 0, TH); eg.addColorStop(0, 'rgba(0,0,0,0.10)'); eg.addColorStop(0.12, 'rgba(0,0,0,0)'); eg.addColorStop(0.88, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,0.10)'); g.fillStyle = eg; g.fillRect(0, 0, TW, TH);
+    var sv = noiseCv(TW, 96, '#8f8a82', 16), sg = sv.getContext('2d');
+    for (i = 1; i < n; i++) { xx = TW * i / n; sg.strokeStyle = 'rgba(60,55,50,0.6)'; sg.lineWidth = 3; sg.beginPath(); sg.moveTo(xx, 0); sg.lineTo(xx, 96); sg.stroke(); }
+    var vg = sg.createLinearGradient(0, 0, 0, 96); vg.addColorStop(0, 'rgba(255,255,255,0.15)'); vg.addColorStop(0.25, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.22)'); sg.fillStyle = vg; sg.fillRect(0, 0, TW, 96);
+    var en = noiseCv(128, 96, '#8f8a82', 16), egc = en.getContext('2d'), vg2 = egc.createLinearGradient(0, 0, 0, 96);
+    vg2.addColorStop(0, 'rgba(255,255,255,0.15)'); vg2.addColorStop(1, 'rgba(0,0,0,0.22)'); egc.fillStyle = vg2; egc.fillRect(0, 0, 128, 96);
+    var top = new THREE.MeshLambertMaterial({ map: tex(cv) }), sd = new THREE.MeshLambertMaterial({ map: tex(sv) }), ed = new THREE.MeshLambertMaterial({ map: tex(en) });
+    return (benchTexCache[key] = [ed, ed, top, sd, sd, sd]);
+  }
+  function fabricBench(x, z, len, alongZ) {
+    var g = seatGroup(x, z, alongZ ? Math.PI / 2 : 0);
+    part(new THREE.BoxGeometry(len, 0.38, 0.55), benchMats(len), 0, 0.04 + 0.19, 0, g);
+    [-1, 1].forEach(function (a) { part(new THREE.BoxGeometry(0.08, 0.04, 0.4), legMat, a * (len / 2 - 0.25), 0.02, 0, g); });
+    var hx = alongZ ? 0.3 : len / 2, hz = alongZ ? len / 2 : 0.3;
+    OBST.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, furn: true });
+  }
+  function benchX(x, z, len, mat) { fabricBench(x, z, len, false); }
+  function benchZ(x, z, len, mat) { fabricBench(x, z, len, true); }
   function rugSet(x, z, rad) {
-    var rug = new THREE.Mesh(new THREE.CircleGeometry(rad, 56), rugMat);
+    var rug = new THREE.Mesh(new THREE.CircleGeometry(rad, 56), rugMat);   /* koberec zůstává původní (přání Dáši 20. 12. 2026) */
     rug.rotation.x = -Math.PI / 2; rug.position.set(x, 0.008, z); scene.add(rug);
     benchX(x, z + 0.9, 1.9, seatBlack); pouf(x - 0.7, z - 0.9, seatGrey); pouf(x + 0.3, z - 1.0, seatBlack); pouf(x + 1.2, z - 0.7, seatGrey);
   }
