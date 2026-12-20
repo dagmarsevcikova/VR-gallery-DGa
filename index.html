@@ -322,7 +322,7 @@ function vrStart(EXTRA) {
       fly: { img: 'obrazy/turmalin-motyli.png', x: 6.0, y: 5.9, w: 95.2, h: 101.8 },   /* motýli mimo plátno (z fotky na bílém pozadí z webu) */
       s: { cz: '', en: '', es: '', ar: '' } },
     /* Onyx – Strength: tajný obraz, který se nikde neukazuje – visí jen plátno přikryté bílou látkou (obrázek látky poslala Dáša 19. 12. 2026; ne fotka obrazu). labGap: štítek dál od obrazu, aby ho nepřekryly cípy látky */
-    { id: 10416, title: 'Onyx – Strength', w: 80, h: 80, room: 9, wall: 'Ta', sold: true, noqr: true, img: 'obrazy/onyx-zakryty.jpg', audio: '', labGap: 12,
+    { id: 10416, title: 'Onyx – Strength', w: 80, h: 80, room: 9, wall: 'Ta', sold: true, darkLab: true, img: 'obrazy/onyx-zakryty.jpg', audio: '', labGap: 12,
       fly: { img: 'obrazy/onyx-latka.png', x: -2.6, y: 2.9, w: 91.8, h: 99.8 },   /* látka s černými motýly přes okraje plátna (Dášin obrázek 20. 12. 2026) */
       s: { cz: '', en: '', es: '', ar: '' } }
   ];
@@ -786,6 +786,8 @@ function vrStart(EXTRA) {
       ts.lineTo(tb + tt - ts2, td - tt); ts.lineTo(-(tb + tt - ts2), td - tt); ts.lineTo(-(ta - ts2), 0); ts.closePath();
       var tw = new THREE.Mesh(new THREE.ExtrudeGeometry(ts, { depth: H, bevelEnabled: false }), wallMat);
       tw.rotation.x = -Math.PI / 2; tw.position.set(tx, 0, tz); scene.add(tw);
+      var tbl = new THREE.Mesh(new THREE.PlaneGeometry(2 * tb, H), new THREE.MeshBasicMaterial({ color: 0x000000 }));   /* plocha a (čelní) je černá jako ostatní černé stěny – přání Dáši 20. 12. 2026 */
+      tbl.rotation.y = Math.PI; tbl.position.set(tx, H / 2, tz - td - 0.004); scene.add(tbl);
       OBST.push({ x0: tx - tb, x1: tx + tb, z0: tz - td - 0.02, z1: tz - td + tt + 0.02 });
       for (k = 0; k < 6; k++) { var to = (k + 0.5) * td / 6; [-1, 1].forEach(function (sd) { var cxk = tx + sd * (ta - to); OBST.push({ x0: cxk - 0.12, x1: cxk + 0.12, z0: tz - to - 0.12, z1: tz - to + 0.12 }); }); }
     }
@@ -976,16 +978,18 @@ function vrStart(EXTRA) {
   function pageUrl(p) { return 'https://www.dagmarsevcikova.cz/galerie/obraz/' + p.id + '/'; }
   function drawLabel(cv, p) {
     var g = cv.getContext('2d'), W = cv.width, fs = 46, u, uf, ul = ['www.dagmarsevcikova.cz', 'www.dagmarsevcikova.com'], i;
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, cv.height);
+    var dk = !!p.darkLab;   /* darkLab: tmavý štítek na černou zeď (bílé písmo, QR kód na bílém čtverci) */
+    g.fillStyle = dk ? '#000000' : '#ffffff'; g.fillRect(0, 0, W, cv.height);
     g.font = '500 ' + fs + 'px Jost, sans-serif';
     var tw = p.spain ? W - 48 - 92 : W - 48;
     while (g.measureText(p.title).width > tw && fs > 24) { fs -= 2; g.font = '500 ' + fs + 'px Jost, sans-serif'; }
-    g.fillStyle = '#1a1a1a'; g.fillText(p.title, 24, 66);
-    g.fillStyle = '#555'; g.font = '400 34px Jost, sans-serif'; g.fillText(p.w + ' × ' + p.h + ' cm', 24, 116);
+    g.fillStyle = dk ? '#f4f4f4' : '#1a1a1a'; g.fillText(p.title, 24, 66);
+    g.fillStyle = dk ? '#b5b5b5' : '#555'; g.font = '400 34px Jost, sans-serif'; g.fillText(p.w + ' × ' + p.h + ' cm', 24, 116);
     if (p.noqr) return;   /* noqr: štítek jen s názvem a rozměrem (bez QR kódu a adres webu) */
     try {
       var q = qrcode(0, 'M'); q.addData(pageUrl(p)); q.make();
       var n = q.getModuleCount(), s = 300, c = s / n, x0 = (W - s) / 2, y0 = 150, r, k;
+      if (dk) { g.fillStyle = '#ffffff'; g.fillRect(x0 - 14, y0 - 14, s + 28, s + 28); }
       g.fillStyle = '#111';
       for (r = 0; r < n; r++) for (k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(x0 + k * c, y0 + r * c, c + 0.6, c + 0.6);
     } catch (e) {}
@@ -999,7 +1003,7 @@ function vrStart(EXTRA) {
       g.fillStyle = '#c8b100'; g.fillRect(cx - 12, cy - 8, 3, 16); g.fillRect(cx + 9, cy - 8, 3, 16); g.fillRect(cx - 7, cy - 13, 14, 4);
       g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1; g.strokeRect(fx + 0.5, fy + 0.5, fw - 1, fh - 1);
     }
-    g.textAlign = 'center'; g.fillStyle = '#111';
+    g.textAlign = 'center'; g.fillStyle = dk ? '#e6e6e6' : '#111';
     for (i = 0; i < 2; i++) {
       uf = 34; g.font = '500 ' + uf + 'px Jost, sans-serif';
       while (g.measureText(ul[i]).width > W - 20 && uf > 18) { uf -= 1; g.font = '500 ' + uf + 'px Jost, sans-serif'; }
