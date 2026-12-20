@@ -781,8 +781,8 @@ function vrStart(EXTRA) {
     var noGreen = n >= 8, noBlack = n === 4 || n === 5;
     var rug = new THREE.Mesh(new THREE.CircleGeometry(rad, 56), rugMat);   /* koberec zůstává původní (přání Dáši 20. 12. 2026) */
     rug.rotation.x = -Math.PI / 2; rug.position.set(x, 0.008, z); scene.add(rug);
-    /* sál 5: jen dvě zelené taburetky uprostřed koberce; sály 8 a 9: jen černá taburetka uprostřed, o polovinu větší (přání Dáši 20. 12. 2026) */
-    if (n === 5) { pouf(x - 0.45, z, seatGrey); pouf(x + 0.45, z, seatGrey); return; }
+    /* sály 4 a 5: jen dvě zelené taburetky uprostřed koberce; sály 8 a 9: jen černá taburetka uprostřed, o polovinu větší (přání Dáši 20. 12. 2026) */
+    if (n === 4 || n === 5) { pouf(x - 0.45, z, seatGrey); pouf(x + 0.45, z, seatGrey); return; }
     if (n === 8 || n === 9) { leatherOttoman(x, z, 1.5); return; }
     benchX(x, z + 0.9, 1.9, seatBlack);
     /* taburetky stojí rovně a souměrně naproti lavici (přání Dáši 20. 12. 2026) */
@@ -879,6 +879,9 @@ function vrStart(EXTRA) {
     if (r.n === 3) benchZ(r.cx + 2.0, r.cz, 2.6, seatGrey);
     if (r.n === 1 || r.n === 3) benchZ(r.cx - 2.0, r.cz, 2.6, seatGrey);   /* druhá lavice naproti (přání Dáši 20. 12. 2026) */
     if (r.n === 4 || r.n === 5) rugSet(r.cx, r.cz, 2.1, r.n);
+    /* sály 6 a 7: podélná šedá lavice před obrazy, 3 m od stěny (přání Dáši 20. 12. 2026) */
+    if (r.n === 6) benchZ(r.x + 3.0, r.cz, 3.0, seatGrey);
+    if (r.n === 7) { benchZ(r.x + r.w - 3.0, r.cz, 3.0, seatGrey); benchZ(r.x + 3.0, r.cz + 1.8, 2.6, seatGrey); }
     if (r.n === 8) {
       rugSet(r.cx, r.cz, 2.8, r.n);
       [-5.2, 5.2].forEach(function (dx) { furn(r.cx + dx - 1.6, r.cx + dx + 1.6, r.cz - 1.25, r.cz + 1.25, 2.0, black); });   /* černé kostky 3,2 × 2,5 m (na jižní straně levé kostky visí série Wall street + New York) */
