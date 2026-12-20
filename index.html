@@ -786,7 +786,7 @@ function vrStart(EXTRA) {
       ts.lineTo(tb + tt - ts2, td - tt); ts.lineTo(-(tb + tt - ts2), td - tt); ts.lineTo(-(ta - ts2), 0); ts.closePath();
       var tw = new THREE.Mesh(new THREE.ExtrudeGeometry(ts, { depth: H, bevelEnabled: false }), wallMat);
       tw.rotation.x = -Math.PI / 2; tw.position.set(tx, 0, tz); scene.add(tw);
-      var tbl = new THREE.Mesh(new THREE.PlaneGeometry(2 * tb, H), new THREE.MeshBasicMaterial({ color: 0x000000 }));   /* plocha a (čelní) je černá jako ostatní černé stěny – přání Dáši 20. 12. 2026 */
+      var tbl = new THREE.Mesh(new THREE.PlaneGeometry(2 * tb, H), new THREE.MeshBasicMaterial({ color: 0x373737 }));   /* plocha a (čelní) je středně šedá – přání Dáši 20. 12. 2026 (černá byla moc) */
       tbl.rotation.y = Math.PI; tbl.position.set(tx, H / 2, tz - td - 0.004); scene.add(tbl);
       OBST.push({ x0: tx - tb, x1: tx + tb, z0: tz - td - 0.02, z1: tz - td + tt + 0.02 });
       for (k = 0; k < 6; k++) { var to = (k + 0.5) * td / 6; [-1, 1].forEach(function (sd) { var cxk = tx + sd * (ta - to); OBST.push({ x0: cxk - 0.12, x1: cxk + 0.12, z0: tz - to - 0.12, z1: tz - to + 0.12 }); }); }
