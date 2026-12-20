@@ -43,6 +43,7 @@ Každý obraz: `id, title, w, h (cm), room, wall (N/S/E/W), at, sold, img, audio
 ## Pravidla vzhledu
 - Prohlídka (tlačítka ⏭ a ⏮): sály v pořadí 1, 2, 3, 4, 9, 6, 8, 5, 7, 10 (`TOUR_ROOMS`), v každém sále od dveří, kterými divák přišel; ⏭ začíná pravou stěnou, ⏮ levou. Na konci se divák vrátí do sálu 1 s pohledem na 1J. Sál 1 se bere jako vstup od stěny 1J. Zavřené sály se přeskočí.
 - Tlačítko ▶: divák jde stejným pořadím sálů doprostřed každého sálu a pomalu se otočí jednou dokola po směru hodinových ručiček (`SPIN_S` = 20 s), na konci zpět na 1J. ⏸ zastaví, další ▶ pokračuje od sálu, kde se zastavil.
+- Klepnutí na číslo sálu v plánku (`roomJumpPose`): divák stojí ve dveřích, kterými se do sálu přijde při prohlídce (z předchozího sálu v `TOUR_ROOMS`), čelem do sálu; v sále 1 stojí u stěny 1J čelem do sálu. Přání Dáši 20. 12. 2026.
 - Lupa vpravo nahoře (vedle ♫, `#find`): seznam všech obrazů ve VR podle abecedy se sálem; klepnutí na název přenese diváka přímo před obraz (`jumpTo`) a ukáže kartu (na telefonu nabídku jako u ⏭). Přání Dáši 19. 12. 2026.
 - Hudba v pozadí: `hudba/klidny-klavir.mp3` („Calm Piano“, AtlasAudio, Pixabay – vybrala a poslala Dáša), pole `MUSIC`. Hraje dokola od 3 s po otevření (prohlížeč ji pustí až po prvním klepnutí návštěvníka), při nahrávce u obrazu se ztiší na 20 % (`MUSIC_DUCK`), tlačítko ♫ vpravo nahoře ji vypne nebo pustí (přeškrtnuté = hudba nehraje). Hudbu Dáša vybírá a stahuje sama (Claude ji nestahuje).
 - Obrazy jsou 3D, bez rámu, boky z okrajových pixelů fotky.
